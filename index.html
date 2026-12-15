@@ -3780,10 +3780,8 @@
                 </div>
               </div>
             </div>
-            ${store.profiles.length > 1 ? `
-              <button type="button" onclick="event.stopPropagation(); confirmDeleteProfile('${p.id}')"
-                class="px-2 py-1.5 rounded-lg bg-[#fde9e8] hover:bg-[#fad3d1] text-[#9e2424] text-xs font-black shrink-0" title="刪除此存檔">🗑️</button>
-            ` : ''}
+            <button type="button" onclick="event.stopPropagation(); confirmDeleteProfile('${p.id}')"
+              class="px-2.5 py-1.5 rounded-xl bg-[#fde9e8] hover:bg-[#fad3d1] border-2 border-[#c83e3b] text-[#9e2424] text-xs font-black shrink-0 transition" title="刪除此存檔">🗑️ 刪除</button>
           </div>
         `;
       }).join('');
@@ -3814,16 +3812,24 @@
 
     function confirmDeleteProfile(profileId) {
       const target = store.profiles.find(p => p.id === profileId);
-      if (!target || store.profiles.length <= 1) return;
+      if (!target) return;
       const label = (target.detectiveName || '').trim() || '這個偵探存檔';
+      const isOnlyOne = store.profiles.length <= 1;
       openConfirmModal({
         icon: '🗑️',
         title: `刪除「${label}」的存檔？`,
-        desc: '刪除後這個存檔的金幣與破案紀錄將無法復原喔！',
+        desc: isOnlyOne
+          ? '這是目前唯一的存檔，刪除後將自動為你建立一個全新的空白預設存檔喔！'
+          : '刪除後這個存檔的金幣與破案紀錄將無法復原喔！',
         okText: '確定刪除',
         onConfirm: () => {
           store.profiles = store.profiles.filter(p => p.id !== profileId);
-          if (store.activeProfileId === profileId) {
+          if (store.profiles.length === 0) {
+            const freshProf = createEmptyStudentProfile(`stu_${Date.now()}`, '');
+            store.profiles.push(freshProf);
+            store.activeProfileId = freshProf.id;
+            bindActiveProfile();
+          } else if (store.activeProfileId === profileId) {
             store.activeProfileId = store.profiles[0].id;
             bindActiveProfile();
           }
