@@ -4949,12 +4949,12 @@
 
     /* -----------------------------------------
        13. 步驟一：大掃除
-           （每正確刪除 1 處細節即時發放金幣：基礎 +5🪙 / 較難滑字 +8🪙）
+           （純滑動刪除模式：過程中不提示且可隨時滑動恢復，最後按確認答案呈現正確率與小提示）
        ----------------------------------------- */
     const PUNCT_REGEX = /^[，。！？：「」『』、；（）\s]$/;
     let isSwipingChars = false;
-    let lastSwipeErrorTime = 0;
-    let lastSwipeErrorSegId = '';
+    let swipeAction = 'delete'; // 'delete' 或 'restore'
+    let swipedKeysInStroke = new Set();
 
     function rewardDetailCleanup(coinAmount) {
       state.coins = (state.coins || 0) + coinAmount;
@@ -4963,15 +4963,6 @@
       updateToolbarUI();
       if (state.totalDeletedDetails >= 10) unlockBadge('cleaner_10');
       if (state.totalDeletedDetails >= 30) unlockBadge('cleaner_30');
-    }
-
-    function setStep1Mode(mode) {
-      if (store.settings.step1Mode === mode) return;
-      AudioEngine.playClick();
-      store.settings.step1Mode = mode;
-      saveState();
-      if (mode === 'swipe') syncDeletedCharsFromIds();
-      renderStep1Clean();
     }
 
     function syncDeletedCharsFromIds() {
@@ -4989,87 +4980,66 @@
       });
     }
 
-    function getSwipeModeStats(c, prog) {
-      let totalDelChars = 0;
-      let clearedDelChars = 0;
+    function countMarkedChars(c, prog) {
       const delKeys = prog.deletedCharKeys || [];
+      let count = 0;
       c.paragraphs.flat().forEach(seg => {
-        if (!seg.isDelete) return;
         Array.from(seg.text).forEach((ch, idx) => {
           if (PUNCT_REGEX.test(ch)) return;
-          totalDelChars++;
-          if (prog.deletedIds.includes(seg.id) || delKeys.includes(`${seg.id}_${idx}`)) {
-            clearedDelChars++;
-          }
+          if (delKeys.includes(`${seg.id}_${idx}`)) count++;
         });
       });
-      return { totalDelChars, clearedDelChars };
+      return count;
+    }
+
+    function isStep1Complete(c, prog) {
+      const allDel = c.paragraphs.flat().filter(s => s.isDelete);
+      return allDel.length > 0 && allDel.every(s => prog.deletedIds.includes(s.id));
     }
 
     function renderStep1Clean() {
       const c = getActiveCase();
       const prog = state.cases[c.id];
       if (!Array.isArray(prog.deletedCharKeys)) prog.deletedCharKeys = [];
-      if (store.settings.step1Mode === 'swipe') syncDeletedCharsFromIds();
+      syncDeletedCharsFromIds();
 
-      const allDel = c.paragraphs.flat().filter(s => s.isDelete);
-      const remaining = allDel.filter(s => !prog.deletedIds.includes(s.id)).length;
-      const done = remaining === 0;
-      const isSwipe = store.settings.step1Mode === 'swipe';
-      const swipeStats = getSwipeModeStats(c, prog);
+      const done = isStep1Complete(c, prog);
+      const markedCount = countMarkedChars(c, prog);
 
       if (done) {
-        setArchie('happy', `太棒了，${getDisplayDetectiveTitle()}！所有不相關的細節都清掃乾淨囉，快點下方按鈕前往步驟二吧！`);
-      } else if (isSwipe) {
-        setArchie('idle', `${getDisplayDetectiveTitle()}，現在是「較難模式」！請按住並滑過多餘細節來精確刪除！`);
+        setArchie('happy', `太棒了，${getDisplayDetectiveTitle()}！大掃除正確率 100%，所有不相關的細節都清掃乾淨囉，快點下方按鈕前往步驟二吧！`);
       } else {
-        setArchie('idle', `${getDisplayDetectiveTitle()}，請點一點「不相關的細節」把它掃掉！還有 ${remaining} 處細節喔！`);
+        setArchie('idle', `${getDisplayDetectiveTitle()}，請按住並滑動刪除「不相關的細節」（再滑一次已刪的字可以恢復調整），全部刪完後再按下「確認答案」喔！`);
       }
 
       const stage = document.getElementById('step-stage');
       stage.style.borderColor = '#c83e3b';
 
-      let articleHTML = '';
-      if (!isSwipe) {
-        articleHTML = c.paragraphs.map((para, pIdx) => `
-          <div class="mb-4 last:mb-0">
-            ${c.paragraphs.length > 1 ? `<span class="inline-block text-xs font-black px-2 py-0.5 rounded bg-[#f6ebd4] border border-[#d9c3a3] text-[#6e533e] mb-1">第 ${pIdx + 1} 段</span><br/>` : ''}
-            <p class="leading-loose">
-              ${para.map(seg => {
-                const isDel = prog.deletedIds.includes(seg.id);
-                return `<span id="seg-${seg.id}" onclick="handleSegmentClick('${seg.id}', event)"
-                  class="segment-chip udl-text ${isDel ? 'segment-deleted' : ''}" role="button" tabindex="0">${isDel ? '🧹 ' : ''}${seg.text}</span>`;
-              }).join('')}
-            </p>
-          </div>
-        `).join('');
-      } else {
-        articleHTML = `
-          <div id="char-swipe-box" class="char-swipe-area udl-text"
-            onpointerdown="onCharSwipeStart(event)"
-            onpointermove="onCharSwipeMove(event)"
-            onpointerup="onCharSwipeEnd()"
-            onpointercancel="onCharSwipeEnd()">
-            ${c.paragraphs.map((para, pIdx) => `
-              <div class="mb-4 last:mb-0">
-                ${c.paragraphs.length > 1 ? `<span class="inline-block text-xs font-black px-2 py-0.5 rounded bg-[#f6ebd4] border border-[#d9c3a3] text-[#6e533e] mb-1">第 ${pIdx + 1} 段</span><br/>` : ''}
-                <p>
-                  ${para.map(seg => {
-                    const chars = Array.from(seg.text);
-                    const segDone = prog.deletedIds.includes(seg.id);
-                    return chars.map((ch, idx) => {
-                      const key = `${seg.id}_${idx}`;
-                      const isDel = segDone || prog.deletedCharKeys.includes(key);
-                      return `<span id="ch-${key}" data-seg-id="${seg.id}" data-char-idx="${idx}" data-char-key="${key}"
-                        class="char-cell ${isDel ? 'char-deleted' : ''}">${ch}</span>`;
-                    }).join('');
-                  }).join('')}
-                </p>
-              </div>
-            `).join('')}
-          </div>
-        `;
-      }
+      const articleHTML = `
+        <div id="char-swipe-box" class="char-swipe-area udl-text"
+          onpointerdown="onCharSwipeStart(event)"
+          onpointermove="onCharSwipeMove(event)"
+          onpointerup="onCharSwipeEnd()"
+          onpointercancel="onCharSwipeEnd()">
+          ${c.paragraphs.map((para, pIdx) => `
+            <div class="mb-4 last:mb-0">
+              ${c.paragraphs.length > 1 ? `<span class="inline-block text-xs font-black px-2 py-0.5 rounded bg-[#f6ebd4] border border-[#d9c3a3] text-[#6e533e] mb-1">第 ${pIdx + 1} 段</span><br/>` : ''}
+              <p>
+                ${para.map(seg => {
+                  const chars = Array.from(seg.text);
+                  const segDone = done && prog.deletedIds.includes(seg.id);
+                  return chars.map((ch, idx) => {
+                    const key = `${seg.id}_${idx}`;
+                    const isDel = segDone || prog.deletedCharKeys.includes(key);
+                    return `<span id="ch-${key}" data-seg-id="${seg.id}" data-char-idx="${idx}" data-char-key="${key}"
+                      class="char-cell ${isDel ? 'char-deleted' : ''}">${ch}</span>`;
+                  }).join('');
+                }).join('')}
+              </p>
+            </div>
+          `).join('')}
+        </div>
+      `;
 
       stage.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b-2 border-[#f5c6c6] shrink-0">
@@ -5079,25 +5049,23 @@
               <h2 class="text-base sm:text-lg font-black text-[#9e2424] leading-tight">步驟一：大掃除</h2>
             </div>
             <span class="text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-full bg-[#fde9e8] text-[#9e2424] border border-[#f2b8b6]">
-              ${isSwipe
-                ? `已滑除 <span id="swipe-cleared-num">${swipeStats.clearedDelChars}</span>/${swipeStats.totalDelChars} 字・剩 <span id="swipe-rem-seg">${remaining}</span> 處`
-                : `待清除：${remaining}/${allDel.length} 處`}
+              ${done ? '✅ 正確率 100%' : `已劃除 <span id="swipe-marked-num">${markedCount}</span> 字`}
             </span>
           </div>
 
           <div class="flex flex-wrap items-center gap-1.5">
-            <div class="flex items-center bg-[#f6ebd4] p-0.5 rounded-xl border-2 border-[#3d2817]">
-              <button onclick="setStep1Mode('normal')" class="px-2.5 py-1 rounded-lg text-xs font-black transition min-h-[34px] ${!isSwipe ? 'bg-[#c83e3b] text-white' : 'text-[#3d2817]'}">🧹 點選</button>
-              <button onclick="setStep1Mode('swipe')" class="px-2.5 py-1 rounded-lg text-xs font-black transition min-h-[34px] ${isSwipe ? 'bg-[#c83e3b] text-white' : 'text-[#3d2817]'}">✏️ 滑字</button>
-            </div>
-
+            ${!done ? `
+              <button onclick="resetStep1Marks()" class="pixel-btn bg-[#fffaf0] text-[#3d2817] px-3 py-1 text-xs min-h-[36px]">
+                <span>🔄 全部復原</span>
+              </button>
+            ` : ''}
             <button onclick="speakText(getActiveCase().fullText, true)" class="pixel-btn bg-[#e6f2fc] text-[#1f5c94] px-3 py-1 text-xs min-h-[36px]">
               <span>🔊 朗讀文章</span>
             </button>
           </div>
         </div>
 
-        <div id="swipe-live-banner" class="hidden mb-2 rounded-xl px-3 py-1.5 border-2 text-xs font-black transition shrink-0"></div>
+        <div id="swipe-live-banner" class="hidden mb-2 rounded-xl px-3.5 py-2 border-2 text-xs sm:text-sm font-black transition shrink-0 space-y-1"></div>
 
         <div class="flex-1 min-h-0 overflow-y-auto bg-[#fffdf7] border-3 border-[#e0ccb0] rounded-2xl p-3.5 sm:p-5 shadow-inner">
           ${articleHTML}
@@ -5105,7 +5073,7 @@
 
         <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div class="text-xs font-bold text-[#6e533e]">
-            ${isSwipe ? '💡 按住多餘文字滑動刪除（+8🪙/處）；累計已掃出 ' + (state.totalDeletedDetails || 0) + ' 處' : '💡 點選多餘細節刪除（+5🪙/處）；累計已掃出 ' + (state.totalDeletedDetails || 0) + ' 處'}
+            💡 按住文字滑動刪除多餘細節；再滑一次已刪文字即可復原調整
           </div>
           <div id="step1-footer-action">
             ${done ? `
@@ -5113,7 +5081,9 @@
                 <span>🔍 完成大掃除！前往步驟二 ➡️</span>
               </button>
             ` : `
-              <div class="text-xs sm:text-sm font-black text-[#c83e3b]">🧹 還有 ${remaining} 處細節等你掃掉！</div>
+              <button onclick="checkStep1Answer()" class="pixel-btn bg-[#4d9a3e] hover:bg-[#3f8232] text-white px-5 py-2 text-sm sm:text-base min-h-[42px]">
+                <span>✅ 確認答案</span>
+              </button>
             `}
           </div>
         </div>
@@ -5127,159 +5097,197 @@
       }
     }
 
-    function handleSegmentClick(segId, evt) {
+    function resetStep1Marks() {
       const c = getActiveCase();
+      if (!c) return;
       const prog = state.cases[c.id];
-      const seg = c.paragraphs.flat().find(s => s.id === segId);
-      if (!seg) return;
-
-      const el = document.getElementById(`seg-${segId}`);
-      if (seg.isDelete) {
-        if (prog.deletedIds.includes(segId)) return;
-        prog.deletedIds.push(segId);
-        AudioEngine.playSweep();
-        rewardDetailCleanup(5);
-        if (evt) spawnFloatingIcon(evt.clientX, evt.clientY, '🧹 +5🪙');
-
-        const allDel = c.paragraphs.flat().filter(s => s.isDelete);
-        const remaining = allDel.filter(s => !prog.deletedIds.includes(s.id)).length;
-
-        if (remaining === 0) {
-          if (prog.unlockedStep < 1) prog.unlockedStep = 1;
-          saveState();
-          unlockBadge('cleaner');
-          AudioEngine.playStepComplete();
-          renderCaseView();
-          setArchie('celebrate', `太棒了，${getDisplayDetectiveTitle()}！大掃除全部完成，快點下方按鈕前往步驟二吧！`, true);
-        } else {
-          saveState();
-          renderStep1Clean();
-          setArchie('happy', `掃掉得好，獲得 +5 偵探金幣！${seg.reason} 還剩 ${remaining} 處細節！`, true);
-        }
-      } else {
-        AudioEngine.playGentleWarn();
-        if (el) {
-          el.classList.remove('segment-keep-shake');
-          void el.offsetWidth;
-          el.classList.add('segment-keep-shake');
-          setTimeout(() => el.classList.remove('segment-keep-shake'), 600);
-        }
-        setArchie('hint', `等等喔！這句是重要線索不能刪！${seg.keepReason}`, true);
-      }
+      AudioEngine.playClick();
+      prog.deletedCharKeys = [];
+      prog.deletedIds = [];
+      saveState();
+      renderStep1Clean();
     }
 
     function onCharSwipeStart(evt) {
+      const c = getActiveCase();
+      if (!c) return;
+      const prog = state.cases[c.id];
+      if (isStep1Complete(c, prog)) return;
+
+      const target = document.elementFromPoint(evt.clientX, evt.clientY);
+      if (!target || !target.classList || !target.classList.contains('char-cell')) return;
+
       isSwipingChars = true;
-      handleSwipeAtPoint(evt.clientX, evt.clientY);
+      swipedKeysInStroke = new Set();
+      const charKey = target.dataset.charKey;
+      swipeAction = prog.deletedCharKeys.includes(charKey) ? 'restore' : 'delete';
+      processSwipedChar(target);
     }
 
     function onCharSwipeMove(evt) {
       if (!isSwipingChars) return;
-      handleSwipeAtPoint(evt.clientX, evt.clientY);
+      const target = document.elementFromPoint(evt.clientX, evt.clientY);
+      if (!target || !target.classList || !target.classList.contains('char-cell')) return;
+      processSwipedChar(target);
     }
 
     function onCharSwipeEnd() {
       isSwipingChars = false;
+      swipedKeysInStroke.clear();
     }
 
-    function handleSwipeAtPoint(clientX, clientY) {
-      const target = document.elementFromPoint(clientX, clientY);
-      if (!target || !target.classList || !target.classList.contains('char-cell')) return;
-      processSwipedChar(target, clientX, clientY);
-    }
-
-    function showSwipeBanner(type, message) {
+    function showSwipeBanner(type, htmlContent) {
       const banner = document.getElementById('swipe-live-banner');
       if (!banner) return;
       banner.classList.remove('hidden');
       if (type === 'error') {
-        banner.className = 'mb-3 rounded-xl px-4 py-2.5 border-2 text-xs sm:text-sm font-black bg-[#fff3bf] border-[#e58b23] text-[#8f4600] animate-pop';
+        banner.className = 'mb-2 rounded-xl px-3.5 py-2 border-2 text-xs sm:text-sm font-black bg-[#fff3bf] border-[#e58b23] text-[#7a3c00] animate-pop shrink-0 space-y-1';
       } else {
-        banner.className = 'mb-3 rounded-xl px-4 py-2.5 border-2 text-xs sm:text-sm font-black bg-[#e8f6e5] border-[#4d9a3e] text-[#2f6e24] animate-pop';
+        banner.className = 'mb-2 rounded-xl px-3.5 py-2 border-2 text-xs sm:text-sm font-black bg-[#e8f6e5] border-[#4d9a3e] text-[#2f6e24] animate-pop shrink-0 space-y-1';
       }
-      banner.textContent = message;
+      banner.innerHTML = htmlContent;
     }
 
-    function processSwipedChar(el, clientX, clientY) {
+    function processSwipedChar(el) {
       const c = getActiveCase();
+      if (!c) return;
       const prog = state.cases[c.id];
-      const segId = el.dataset.segId;
       const charKey = el.dataset.charKey;
-      const seg = c.paragraphs.flat().find(s => s.id === segId);
-      if (!seg) return;
+      if (!charKey || swipedKeysInStroke.has(charKey)) return;
 
-      if (seg.isDelete) {
-        if (prog.deletedIds.includes(segId) || prog.deletedCharKeys.includes(charKey)) return;
+      swipedKeysInStroke.add(charKey);
+      el.classList.remove('char-error-flash', 'char-hint-pulse');
 
-        el.classList.remove('char-hint-pulse');
-        prog.deletedCharKeys.push(charKey);
-        el.classList.add('char-deleted');
-        AudioEngine.playCharSwipe();
+      if (swipeAction === 'delete') {
+        if (!prog.deletedCharKeys.includes(charKey)) {
+          prog.deletedCharKeys.push(charKey);
+          el.classList.add('char-deleted');
+          AudioEngine.playCharSwipe();
+        }
+      } else {
+        const idx = prog.deletedCharKeys.indexOf(charKey);
+        if (idx !== -1) {
+          prog.deletedCharKeys.splice(idx, 1);
+          el.classList.remove('char-deleted');
+          AudioEngine.playClick();
+        }
+      }
 
+      saveState();
+      const numEl = document.getElementById('swipe-marked-num');
+      if (numEl) numEl.textContent = countMarkedChars(c, prog);
+    }
+
+    function checkStep1Answer() {
+      const c = getActiveCase();
+      if (!c) return;
+      const prog = state.cases[c.id];
+      if (!Array.isArray(prog.deletedCharKeys)) prog.deletedCharKeys = [];
+
+      // 先清除前一次對答案的標記框
+      document.querySelectorAll('#char-swipe-box .char-cell').forEach(cell => {
+        cell.classList.remove('char-error-flash', 'char-hint-pulse');
+      });
+
+      let shouldDeleteTotal = 0;
+      let correctlyDeleted = 0;
+      let missedDelete = 0;
+      let wronglyDeleted = 0;
+      const missedSegments = [];
+      const wrongKeepSegments = [];
+
+      c.paragraphs.flat().forEach(seg => {
         const chars = Array.from(seg.text);
-        const allNonPunctCleared = chars.every((ch, idx) =>
-          PUNCT_REGEX.test(ch) || prog.deletedCharKeys.includes(`${segId}_${idx}`)
-        );
+        let segMissed = false;
+        let segWrong = false;
 
-        if (allNonPunctCleared && !prog.deletedIds.includes(segId)) {
-          prog.deletedIds.push(segId);
-          chars.forEach((_, idx) => {
-            const k = `${segId}_${idx}`;
-            if (!prog.deletedCharKeys.includes(k)) prog.deletedCharKeys.push(k);
-            const chEl = document.getElementById(`ch-${k}`);
-            if (chEl) {
-              chEl.classList.add('char-deleted');
-              chEl.classList.remove('char-hint-pulse');
+        chars.forEach((ch, idx) => {
+          if (PUNCT_REGEX.test(ch)) return;
+          const key = `${seg.id}_${idx}`;
+          const isMarked = prog.deletedCharKeys.includes(key);
+          const chEl = document.getElementById(`ch-${key}`);
+
+          if (seg.isDelete) {
+            shouldDeleteTotal++;
+            if (isMarked) {
+              correctlyDeleted++;
+            } else {
+              missedDelete++;
+              segMissed = true;
+              if (chEl) chEl.classList.add('char-hint-pulse');
             }
-          });
-          AudioEngine.playSweep();
-          rewardDetailCleanup(8);
-          spawnFloatingIcon(clientX, clientY, '🧹 +8🪙');
-
-          const allDel = c.paragraphs.flat().filter(s => s.isDelete);
-          const remaining = allDel.filter(s => !prog.deletedIds.includes(s.id)).length;
-
-          if (remaining === 0) {
-            isSwipingChars = false;
-            if (prog.unlockedStep < 1) prog.unlockedStep = 1;
-            saveState();
-            unlockBadge('cleaner');
-            unlockBadge('swipe_pro');
-            AudioEngine.playStepComplete();
-            renderCaseView();
-            setArchie('celebrate', `太神啦，${getDisplayDetectiveTitle()}！你用較難滑字模式精確清除全部細節了，快前往步驟二吧！`, true);
-            return;
           } else {
-            showSwipeBanner('success', `✅ 精確劃掉整段細節，獲得 +8 🪙！${seg.reason}，還剩 ${remaining} 處細節`);
-            setArchie('happy', `精確劃掉一整段細節，獲得 +8 偵探金幣！還剩 ${remaining} 處細節！`);
+            if (isMarked) {
+              wronglyDeleted++;
+              segWrong = true;
+              if (chEl) chEl.classList.add('char-error-flash');
+            }
+          }
+        });
+
+        if (segMissed) missedSegments.push(seg);
+        if (segWrong) wrongKeepSegments.push(seg);
+      });
+
+      const denom = shouldDeleteTotal + wronglyDeleted;
+      const accuracy = denom > 0 ? Math.round((correctlyDeleted / denom) * 100) : 0;
+
+      if (missedDelete === 0 && wronglyDeleted === 0) {
+        const allDel = c.paragraphs.flat().filter(s => s.isDelete);
+        let newlyClearedCount = 0;
+        allDel.forEach(seg => {
+          if (!prog.deletedIds.includes(seg.id)) {
+            prog.deletedIds.push(seg.id);
+            newlyClearedCount++;
+          }
+          Array.from(seg.text).forEach((_, idx) => {
+            const k = `${seg.id}_${idx}`;
+            if (!prog.deletedCharKeys.includes(k)) prog.deletedCharKeys.push(k);
+          });
+        });
+
+        if (newlyClearedCount > 0) {
+          for (let i = 0; i < newlyClearedCount; i++) {
+            rewardDetailCleanup(8);
           }
         }
 
+        if (prog.unlockedStep < 1) prog.unlockedStep = 1;
         saveState();
-        const stats = getSwipeModeStats(c, prog);
-        const allDel = c.paragraphs.flat().filter(s => s.isDelete);
-        const remSeg = allDel.filter(s => !prog.deletedIds.includes(s.id)).length;
-        const numEl = document.getElementById('swipe-cleared-num');
-        const remEl = document.getElementById('swipe-rem-seg');
-        if (numEl) numEl.textContent = stats.clearedDelChars;
-        if (remEl) remEl.textContent = remSeg;
-      } else {
-        el.classList.remove('char-error-flash');
-        void el.offsetWidth;
-        el.classList.add('char-error-flash');
-        setTimeout(() => el.classList.remove('char-error-flash'), 550);
-
-        const now = Date.now();
-        if (now - lastSwipeErrorTime > 1100 || lastSwipeErrorSegId !== segId) {
-          lastSwipeErrorTime = now;
-          lastSwipeErrorSegId = segId;
-          AudioEngine.playGentleWarn();
-          spawnFloatingIcon(clientX, clientY - 12, '✋不能刪');
-          const chText = el.textContent;
-          showSwipeBanner('error', `✋ 滑錯囉！「${chText}」是重要線索不能刪掉！${seg.keepReason}`);
-          setArchie('hint', `小心喔！你滑到的「${chText}」是重要線索不能刪掉！${seg.keepReason}`, true);
-        }
+        unlockBadge('cleaner');
+        unlockBadge('swipe_pro');
+        AudioEngine.playStepComplete();
+        renderCaseView();
+        showSwipeBanner('success', `
+          <div>🎉 對答案結果：正確率 100%（刪對 ${correctlyDeleted}/${shouldDeleteTotal} 字，誤刪 0 字）！</div>
+          <div class="font-bold">✨ 全部不相關的細節都精準清掃完畢，獲得破關金幣獎勵，快前往步驟二吧！</div>
+        `);
+        setArchie('celebrate', `太神啦，${getDisplayDetectiveTitle()}！大掃除正確率 100%，快點下方按鈕前往步驟二吧！`, true);
+        return;
       }
+
+      // 尚未 100% 正確：呈現正確率與學習小提示
+      AudioEngine.playGentleWarn();
+      const tips = [];
+      let speechTip = `目前正確率是百分之${accuracy}。`;
+
+      if (wrongKeepSegments.length > 0) {
+        const firstWrong = wrongKeepSegments[0];
+        tips.push(`<div>🟠 <b>誤刪小提示（橘框字）</b>：你誤刪了 ${wronglyDeleted} 個重要線索字！${firstWrong.keepReason} 請滑過橘框字把它們復原喔！</div>`);
+        speechTip += `你誤刪了重要線索：${firstWrong.keepReason}請滑過橘框字把它們復原。`;
+      }
+      if (missedSegments.length > 0) {
+        const firstMissed = missedSegments[0];
+        tips.push(`<div>🔴 <b>漏刪小提示（紅框閃爍字）</b>：還有 ${missedDelete} 個多餘細節字沒掃掉喔！${firstMissed.reason}</div>`);
+        speechTip += `另外還有多餘細節沒掃掉：${firstMissed.reason}`;
+      }
+
+      showSwipeBanner('error', `
+        <div>📊 對答案結果：正確率 <span class="text-[#c83e3b] text-base">${accuracy}%</span>（刪對細節 ${correctlyDeleted}/${shouldDeleteTotal} 字${wronglyDeleted > 0 ? `，誤刪重要線索 ${wronglyDeleted} 字` : ''}）</div>
+        ${tips.join('')}
+      `);
+      setArchie('hint', `正確率 ${accuracy}%！看看上方的小提示，調整橘框或紅框的文字後，再按一次「確認答案」吧！`, false);
+      if (store.settings.autoTTS) speakText(speechTip, false);
     }
 
     /* -----------------------------------------
@@ -5371,6 +5379,7 @@
         if (evt) spawnFloatingIcon(evt.clientX, evt.clientY, '🔍✨');
         if (!prog.collectedCards.includes(q.cardText)) prog.collectedCards.push(q.cardText);
         prog.step2Index++;
+        hintLevel = 0;
 
         if (prog.step2Index >= c.step2Questions.length) {
           if (prog.unlockedStep < 2) prog.unlockedStep = 2;
@@ -5497,6 +5506,7 @@
       if (!item || prog.step3Placed.some(x => x.uid === uid)) return;
       AudioEngine.playClick();
       prog.step3Placed.push(item);
+      hintLevel = 0;
       saveState();
 
       if (prog.step3Placed.length === c.step3Order.length) {
@@ -5881,41 +5891,77 @@
       hintLevel++;
 
       if (activeStepIndex === 0) {
-        const nextSeg = c.paragraphs.flat().find(s => s.isDelete && !prog.deletedIds.includes(s.id));
-        if (!nextSeg) {
-          setArchie('happy', '所有多餘細節都已經掃乾淨囉！直接點下方按鈕去步驟二吧！', true);
-          return;
-        }
-        if (store.settings.step1Mode === 'swipe') {
-          Array.from(nextSeg.text).forEach((_, idx) => {
-            const key = `${nextSeg.id}_${idx}`;
-            const chEl = document.getElementById(`ch-${key}`);
-            if (chEl && !prog.deletedCharKeys.includes(key)) {
-              chEl.classList.add('char-hint-pulse');
-              if (idx === 0) chEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-          });
-        } else {
-          const segEl = document.getElementById(`seg-${nextSeg.id}`);
-          if (segEl) {
-            segEl.classList.add('segment-hint-pulse');
-            segEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        let targetParaIdx = -1;
+        let nextSeg = null;
+        for (let pIdx = 0; pIdx < c.paragraphs.length; pIdx++) {
+          const found = c.paragraphs[pIdx].find(s =>
+            s.isDelete && Array.from(s.text).some((ch, idx) => !PUNCT_REGEX.test(ch) && !prog.deletedCharKeys.includes(`${s.id}_${idx}`))
+          );
+          if (found) {
+            targetParaIdx = pIdx;
+            nextSeg = found;
+            break;
           }
         }
-        setArchie('hint', `偵探提示：我幫你把其中一處多餘細節標出紅框閃爍囉！${nextSeg.reason}`, true);
+        if (!nextSeg) {
+          setArchie('happy', '看起來不相關的細節都清掃得差不多囉！試著點右下角的「確認答案」，檢查有沒有誤刪重要線索吧！', true);
+          return;
+        }
+        const paraLabel = c.paragraphs.length > 1 ? `第 ${targetParaIdx + 1} 段` : '文章';
+        if (hintLevel === 1) {
+          setArchie('hint', `偵探引導：找找看${paraLabel}裡，有沒有用來「形容外表、表情、景物」或「刪掉也不影響主要事件」的句子喔！`, true);
+        } else {
+          setArchie('hint', `偵探引導：再仔細讀一次${paraLabel}，想想看哪一段話符合這個線索——「${nextSeg.reason}」試著把它滑掉吧！`, true);
+        }
       } else if (activeStepIndex === 1) {
         const q = c.step2Questions[prog.step2Index];
-        if (q) {
-          setArchie('hint', `偵探提示：這一題可以把句子濃縮成「${q.options[q.answer]}」喔！`, true);
+        if (!q) return;
+        if (hintLevel === 1) {
+          setArchie('hint', '偵探引導：先讀懂題目裡保留的關鍵字，把「跟故事意思相反」或「文章沒提到」的選項先排除掉吧！', true);
+        } else {
+          const ansLen = Array.from(q.options[q.answer]).length;
+          setArchie('hint', `偵探引導：把剩下的選項代回原句唸唸看，最能代表原意又精簡的說法大約是 ${ansLen} 個字，試著再想一想喔！`, true);
         }
       } else if (activeStepIndex === 2) {
-        const nextIdx = prog.step3Placed.length;
-        const expected = c.step3Order[nextIdx];
-        if (expected) {
-          setArchie('hint', `偵探提示：第 ${nextIdx + 1} 個位置應該放「${expected}」這張線索卡喔！`, true);
+        const placed = prog.step3Placed;
+        const firstWrongIdx = placed.findIndex((it, idx) => it.text !== c.step3Order[idx]);
+        if (firstWrongIdx !== -1) {
+          setArchie('hint', `偵探引導：目前軌道上第 ${firstWrongIdx + 1} 個位置不太順喔！回想一下故事發生的先後順序，點卡片拿下來調整看看！`, true);
+          return;
+        }
+        const nextIdx = placed.length;
+        const total = c.step3Order.length;
+        if (nextIdx >= total) {
+          setArchie('happy', '所有線索卡都排上去了，點看看檢查順序或前往下一步吧！', true);
+          return;
+        }
+        if (nextIdx === 0) {
+          setArchie('hint', '偵探引導：先想想看，整個故事一開始是「誰」在什麼情況下發生的？找出最先發生的起因線索卡！', true);
+        } else if (nextIdx === total - 1) {
+          setArchie('hint', '偵探引導：剩最後一張囉！想想看這個故事最後的「結局或結果」是什麼？', true);
+        } else {
+          const prevText = placed[nextIdx - 1].text;
+          setArchie('hint', `偵探引導：在「${prevText}」之後，接著發生了什麼轉折或行動呢？從剩下的卡片裡找找看！`, true);
         }
       } else if (activeStepIndex === 3) {
-        setArchie('hint', `偵探提示：可以參考這個寫法：「${c.step4.modelSummary}」`, true);
+        const s4 = c.step4;
+        if (currentStep4InputMode === 'scaffold') {
+          setArchie('hint', '偵探引導：把三個小題的選項帶進句子裡默唸一次，刪掉跟原本故事無關的選項，就能拼出最順暢的摘要喔！', true);
+          return;
+        }
+        const raw = (prog.step4Text || '').trim();
+        if (raw.length > s4.maxChars) {
+          setArchie('hint', `偵探引導：目前寫了 ${raw.length} 字，超過 ${s4.maxChars} 字上限囉！試著把重複的人名或多餘的字精簡一下吧！`, true);
+        } else if (hintLevel === 1 || raw.length === 0) {
+          setArchie('hint', `偵探引導：試著參考上方的「原拼句」，換上清楚的人物名稱，並從左邊挑幾個連接詞把句子串順暢（上限 ${s4.maxChars} 字）！`, true);
+        } else {
+          const missing = s4.requiredKeywords.filter(kw => !raw.includes(kw));
+          if (missing.length > 0) {
+            setArchie('hint', `偵探引導：句子越來越完整囉！檢查看看是不是還沒提到和「${missing[0]}」有關的重點，再把句子唸順就可以提交囉！`, true);
+          } else {
+            setArchie('hint', '偵探引導：重要線索幾乎都寫到了！最後按「🔊 唸出來」聽聽看順不順暢，加上句號就能提交破案囉！', true);
+          }
+        }
       }
     }
 
