@@ -829,9 +829,9 @@
           </div>
         </button>
 
-        <button id="header-home-btn" onclick="goStartScreen()" class="hidden px-3 py-1.5 rounded-xl bg-[#5a3c24] hover:bg-[#6e4a2d] border-2 border-[#d9b98c] text-xs sm:text-sm font-black text-[#fffaf0] flex items-center gap-1 transition" title="切換偵探存檔或回主畫面">
-          <span>📂</span>
-          <span class="hidden sm:inline">切換存檔</span>
+        <button id="header-home-btn" onclick="goStartScreen()" class="hidden px-3 py-1.5 rounded-xl bg-[#5a3c24] hover:bg-[#6e4a2d] border-2 border-[#d9b98c] text-xs sm:text-sm font-black text-[#fffaf0] flex items-center gap-1 transition" title="回到主畫面或切換偵探存檔">
+          <span>🏠</span>
+          <span class="hidden sm:inline">回主畫面</span>
         </button>
 
         <button id="header-office-btn" onclick="goOffice()" class="hidden px-3 py-1.5 rounded-xl bg-[#4d9a3e] hover:bg-[#3f8232] border-2 border-[#fffaf0] text-xs sm:text-sm font-black text-white flex items-center gap-1 transition shadow">
@@ -945,22 +945,22 @@
       </div>
 
       <!-- 右側：多學生存檔檔案櫃與跨平板通行碼 -->
-      <div class="lg:col-span-5 xl:col-span-4 pixel-card p-4 bg-[#fffdf7] flex flex-col min-h-0 gap-3">
+      <div class="lg:col-span-5 xl:col-span-4 pixel-card p-3.5 sm:p-4 bg-[#fffdf7] flex flex-col min-h-0 gap-2.5 overflow-hidden">
         <div class="flex items-center justify-between gap-2 pb-2 border-b-2 border-dashed border-[#d9c3a3] shrink-0">
-          <div>
-            <h2 class="text-base sm:text-lg font-black text-[#3d2817]">📂 偵探檔案櫃</h2>
-            <p class="text-xs font-bold text-[#6e533e]">點卡片切換同學存檔</p>
+          <div class="min-w-0">
+            <h2 class="text-base sm:text-lg font-black text-[#3d2817] truncate">📂 偵探檔案櫃</h2>
+            <p class="text-xs font-bold text-[#6e533e] truncate">點卡片切換同學存檔</p>
           </div>
-          <div class="flex gap-1.5">
-            <button onclick="createNewStudentProfile()" class="pixel-btn bg-[#e8f6e5] hover:bg-[#d2efd0] text-[#2f6e24] px-2.5 py-1.5 text-xs min-h-[38px]">
+          <div class="flex gap-1.5 shrink-0">
+            <button onclick="createNewStudentProfile()" class="pixel-btn bg-[#e8f6e5] hover:bg-[#d2efd0] text-[#2f6e24] px-2.5 py-1 text-xs min-h-[34px]">
               <span>➕ 新增</span>
             </button>
-            <button onclick="openSaveCodeModal()" class="pixel-btn bg-[#e6f2fc] hover:bg-[#cee5fa] text-[#1f5c94] px-2.5 py-1.5 text-xs min-h-[38px]">
+            <button onclick="openSaveCodeModal()" class="pixel-btn bg-[#e6f2fc] hover:bg-[#cee5fa] text-[#1f5c94] px-2.5 py-1 text-xs min-h-[34px]">
               <span>🔑 通行碼</span>
             </button>
           </div>
         </div>
-        <div id="profile-slots-grid" class="flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-1"></div>
+        <div id="profile-slots-grid" class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden space-y-2 pr-0.5"></div>
       </div>
     </section>
 
@@ -1450,68 +1450,107 @@
   </main>
 
   <!-- =========================================
-       彈窗一：中文語音與溫暖音效設定面板
+       彈窗 5.5：教師示範全解鎖密碼驗證視窗（內建螢幕觸控數字鍵盤）
+       ========================================= -->
+  <div id="teacher-pwd-modal" class="fixed inset-0 z-[71] hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pixel-card bg-[#fffdf7] w-full max-w-sm p-5 text-center space-y-3.5 animate-pop">
+      <div class="flex items-center justify-between border-b-2 border-[#e5cfb2] pb-2">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🔐</span>
+          <h3 class="text-lg font-black text-[#3d2817]">教師示範模式密碼驗證</h3>
+        </div>
+        <button onclick="closeTeacherPwdModal()" class="pixel-btn bg-[#fde9e8] text-[#9e2424] px-2.5 py-1 text-xs min-h-[34px]">✕</button>
+      </div>
+      <p class="text-xs font-bold text-[#6e533e]">請直接點擊下方數字鍵盤輸入教師專用密碼：</p>
+      <div class="space-y-1.5">
+        <input id="teacher-pwd-input" type="password" readonly maxlength="10"
+          placeholder="請點擊數字鍵輸入"
+          class="w-full px-4 py-2 rounded-xl border-3 border-[#3d2817] bg-white text-center text-xl font-black tracking-[0.35em] text-[#3d2817] focus:outline-none">
+        <div id="teacher-pwd-error" class="hidden text-xs font-black text-[#c83e3b]">❌ 密碼錯誤，請再試一次！</div>
+      </div>
+
+      <!-- 螢幕觸控數字鍵盤 -->
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <button type="button" onclick="appendTeacherPwdDigit('1')" class="pixel-btn bg-white hover:bg-[#fef3df] text-[#3d2817] text-lg py-2 min-h-[46px]">1</button>
+        <button type="button" onclick="appendTeacherPwdDigit('2')" class="pixel-btn bg-white hover:bg-[#fef3df] text-[#3d2817] text-lg py-2 min-h-[46px]">2</button>
+        <button type="button" onclick="appendTeacherPwdDigit('3')" class="pixel-btn bg-white hover:bg-[#fef3df] text-[#3d2817] text-lg py-2 min-h-[46px]">3</button>
+        <button type="button" onclick="appendTeacherPwdDigit('4')" class="pixel-btn bg-white hover:bg-[#fef3df] text-[#3d2817] text-lg py-2 min-h-[46px]">4</button>
+        <button type="button" onclick="appendTeacherPwdDigit('5')" class="pixel-btn bg-white hover:bg-[#fef3df] text-[#3d2817] text-lg py-2 min-h-[46px]">5</button>
+        <button type="button" onclick="appendTeacherPwdDigit('6')" class="pixel-btn bg-white hover:bg-[#fef3df] text-[#3d2817] text-lg py-2 min-h-[46px]">6</button>
+        <button type="button" onclick="appendTeacherPwdDigit('7')" class="pixel-btn bg-white hover:bg-[#fef3df] text-[#3d2817] text-lg py-2 min-h-[46px]">7</button>
+        <button type="button" onclick="appendTeacherPwdDigit('8')" class="pixel-btn bg-white hover:bg-[#fef3df] text-[#3d2817] text-lg py-2 min-h-[46px]">8</button>
+        <button type="button" onclick="appendTeacherPwdDigit('9')" class="pixel-btn bg-white hover:bg-[#fef3df] text-[#3d2817] text-lg py-2 min-h-[46px]">9</button>
+        <button type="button" onclick="clearTeacherPwdDigit()" class="pixel-btn bg-[#fde9e8] hover:bg-[#fad3d1] text-[#9e2424] text-sm py-2 min-h-[46px]">清空</button>
+        <button type="button" onclick="appendTeacherPwdDigit('0')" class="pixel-btn bg-white hover:bg-[#fef3df] text-[#3d2817] text-lg py-2 min-h-[46px]">0</button>
+        <button type="button" onclick="backspaceTeacherPwdDigit()" class="pixel-btn bg-[#fef3df] hover:bg-[#fce2b8] text-[#8f4c04] text-base py-2 min-h-[46px]">⌫</button>
+      </div>
+
+      <div class="flex items-center justify-center gap-3 pt-1">
+        <button onclick="closeTeacherPwdModal()" class="pixel-btn bg-[#fffaf0] text-[#3d2817] px-5 py-2 text-sm min-h-[42px] flex-1">取消</button>
+        <button onclick="verifyTeacherDemoPassword()" class="pixel-btn bg-[#3982c7] hover:bg-[#2c6ba6] text-white px-5 py-2 text-sm min-h-[42px] flex-1">🔓 確認解鎖</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       彈窗一：中文語音與柔和音效設定面板
        ========================================= -->
   <div id="audio-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="pixel-card bg-[#fffdf7] w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-5 animate-pop">
-      <div class="flex items-center justify-between border-b-3 border-[#e5cfb2] pb-3">
+    <div class="pixel-card bg-[#fffdf7] w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4 animate-pop">
+      <div class="flex items-center justify-between border-b-2 border-[#e5cfb2] pb-3">
         <div>
-          <h3 class="text-xl font-black text-[#3d2817]">🎙️ 中文語音與溫暖音效設定</h3>
-          <p class="text-xs font-bold text-[#6e533e]">預設關閉自動朗讀避免課堂干擾，隨時可點「🔊 朗讀」手動發聲或切換中文語音人聲</p>
+          <h3 class="text-xl font-black text-[#3d2817]">🎙️ 中文語音與音效設定</h3>
+          <p class="text-xs font-bold text-[#6e533e]">調整朗讀聲線、語速與溫暖木琴互動音效</p>
         </div>
         <button onclick="closeAudioModal()" class="pixel-btn bg-[#fde9e8] text-[#9e2424] px-3 py-1.5 text-sm min-h-[40px]">✕</button>
       </div>
 
-      <!-- 開關列 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <button onclick="toggleAutoTTS()" id="modal-toggle-tts" class="pixel-btn px-4 py-3 text-sm justify-between"></button>
-        <button onclick="toggleSfx()" id="modal-toggle-sfx" class="pixel-btn px-4 py-3 text-sm justify-between"></button>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button id="modal-toggle-tts" onclick="toggleAutoTTS()" class="pixel-btn px-4 py-3 text-sm justify-between bg-[#f1e5d0] text-[#6e533e]">
+          <span>🗣️ 自動語音朗讀</span>
+          <span>已關閉</span>
+        </button>
+        <button id="modal-toggle-sfx" onclick="toggleSfx()" class="pixel-btn px-4 py-3 text-sm justify-between bg-[#fef3df] text-[#a85e0b]">
+          <span>🎵 溫暖木琴音效</span>
+          <span>已開啟 ✅</span>
+        </button>
       </div>
 
-      <!-- 系統中文語音人聲（非 Microsoft 品牌取樣聲線 ＋ 裝置偵測中文人聲） -->
-      <div class="bg-[#f6ebd4] border-2 border-[#3d2817] rounded-2xl p-4 space-y-3">
+      <div class="bg-[#f6ebd4] border-2 border-[#3d2817] rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
-          <label for="voice-select" class="text-sm font-black text-[#3d2817]">🗣️ 系統中文語音人聲</label>
-          <span id="voice-count-badge" class="text-xs font-black px-2 py-0.5 rounded-full bg-[#e8f6e5] text-[#2f6e24]">多種聲線可選</span>
+          <label for="voice-select" class="text-xs sm:text-sm font-black text-[#3d2817]">🗣️ 選擇中文朗讀聲線：</label>
+          <span id="voice-count-badge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#fffaf0] border border-[#3d2817] text-[#6e533e]">共 6 種聲線可選</span>
         </div>
-
         <select id="voice-select" onchange="onVoiceSelectChange(this.value)"
-          class="w-full px-3 py-2.5 rounded-xl border-2 border-[#3d2817] bg-white text-sm font-bold text-[#3d2817]">
-        </select>
-
-        <!-- 一鍵人聲快選按鈕 -->
-        <div id="voice-quick-pills" class="flex flex-wrap gap-1.5 pt-1"></div>
+          class="w-full px-3 py-2 rounded-xl border-2 border-[#3d2817] bg-white text-xs sm:text-sm font-black text-[#3d2817] focus:outline-none"></select>
+        <div id="voice-quick-pills" class="flex flex-wrap gap-1.5 pt-0.5"></div>
       </div>
 
-      <!-- 語速與音色親切度 -->
-      <div class="bg-[#fffaf0] border-2 border-[#d9c3a3] rounded-2xl p-4 space-y-4">
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-sm font-black text-[#3d2817]">🐢 朗讀速度</span>
-            <span id="rate-display" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-[#fef3df] text-[#a85e0b]">適中自然</span>
+      <div class="bg-[#fffaf0] border-2 border-[#d9c3a3] rounded-2xl p-3.5 space-y-3">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-black text-[#3d2817]">
+            <span>⏱️ 朗讀語速</span>
+            <span id="rate-display" class="text-[#a85e0b]">自然親切</span>
           </div>
           <div class="grid grid-cols-3 gap-2">
-            <button onclick="setTTSRate(0.82)" id="btn-rate-slow" class="pixel-btn py-2 text-xs">🐢 慢速陪伴</button>
-            <button onclick="setTTSRate(0.94)" id="btn-rate-normal" class="pixel-btn py-2 text-xs">🙂 自然親切</button>
-            <button onclick="setTTSRate(1.08)" id="btn-rate-fast" class="pixel-btn py-2 text-xs">🐇 輕快流暢</button>
+            <button id="btn-rate-slow" onclick="setTTSRate(0.82)" class="pixel-btn py-2 text-xs bg-white text-[#3d2817]">🐢 慢速陪伴</button>
+            <button id="btn-rate-normal" onclick="setTTSRate(0.94)" class="pixel-btn py-2 text-xs bg-[#e58b23] text-white">😊 自然親切</button>
+            <button id="btn-rate-fast" onclick="setTTSRate(1.08)" class="pixel-btn py-2 text-xs bg-white text-[#3d2817]">🐇 輕快流暢</button>
           </div>
         </div>
 
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label for="pitch-slider" class="text-sm font-black text-[#3d2817]">🎵 語調柔和度微調</label>
-            <span id="pitch-display" class="text-xs font-black text-[#6e533e]">1.03</span>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs font-black text-[#3d2817]">
+            <span>🎶 語音音調高低</span>
+            <span id="pitch-display" class="text-[#1f5c94]">1.03</span>
           </div>
-          <input id="pitch-slider" type="range" min="0.80" max="1.25" step="0.01" value="1.03"
-            oninput="setTTSPitch(parseFloat(this.value))" class="w-full cursor-pointer">
+          <input id="pitch-slider" type="range" min="0.80" max="1.25" step="0.01" value="1.03" oninput="setTTSPitch(parseFloat(this.value))" class="w-full cursor-pointer">
         </div>
       </div>
 
-      <!-- 試聽按鈕 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <button onclick="testNaturalVoice()" class="pixel-btn bg-[#3982c7] hover:bg-[#2c6ba6] text-white px-5 py-2.5 text-sm flex-1">
-          <span>🔊</span>
-          <span>試聽目前選取的語音</span>
+      <div class="flex items-center justify-between gap-2.5 pt-1">
+        <button onclick="testNaturalVoice()" class="pixel-btn bg-[#3982c7] hover:bg-[#2c6ba6] text-white px-4 py-2.5 text-sm flex-1">
+          <span>🔊 試聽語音效果</span>
         </button>
         <button onclick="closeAudioModal()" class="pixel-btn bg-[#4d9a3e] hover:bg-[#3f8232] text-white px-5 py-2.5 text-sm">
           <span>✅ 完成設定</span>
@@ -3765,23 +3804,23 @@
         const nameText = (p.detectiveName || '').trim() || `小偵探 #${idx + 1}`;
         return `
           <div onclick="switchStudentProfile('${p.id}')"
-            class="rounded-2xl p-3.5 border-3 transition cursor-pointer flex items-center justify-between gap-2.5 ${isCurrent ? 'bg-[#fef3df] border-[#e58b23] shadow-md ring-2 ring-[#e58b23]/40' : 'bg-[#fffaf0] border-[#d3c0a5] hover:border-[#3d2817]'}">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-12 h-12 p-1 rounded-xl bg-white border-2 border-[#3d2817] shrink-0">
+            class="w-full min-w-0 rounded-xl p-2.5 border-2 transition cursor-pointer flex items-center justify-between gap-2 ${isCurrent ? 'bg-[#fef3df] border-[#e58b23] shadow-sm ring-1 ring-[#e58b23]/40' : 'bg-[#fffaf0] border-[#d3c0a5] hover:border-[#3d2817]'}">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <div class="w-10 h-10 p-0.5 rounded-lg bg-white border-2 border-[#3d2817] shrink-0">
                 ${SVG_ASSETS.renderCharacter(p.avatarId, p.equippedSlots)}
               </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="font-black text-sm sm:text-base text-[#3d2817] truncate">${nameText}</span>
-                  ${isCurrent ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-[#4d9a3e] text-white font-black shrink-0">目前使用</span>' : ''}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1 min-w-0">
+                  <span class="font-black text-xs sm:text-sm text-[#3d2817] truncate">${nameText}</span>
+                  ${isCurrent ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#4d9a3e] text-white font-black shrink-0 leading-none">使用中</span>' : ''}
                 </div>
-                <div class="text-xs font-bold text-[#6e533e] mt-0.5">
-                  🪙 ${p.coins || 0} ・ 🏅 ${(p.badges || []).length}/20 ・ 📁 ${solvedCount}/9案
+                <div class="text-[11px] font-bold text-[#6e533e] mt-0.5 truncate">
+                  🪙${p.coins || 0}・🏅${(p.badges || []).length}/20・📁${solvedCount}/9
                 </div>
               </div>
             </div>
             <button type="button" onclick="event.stopPropagation(); confirmDeleteProfile('${p.id}')"
-              class="px-2.5 py-1.5 rounded-xl bg-[#fde9e8] hover:bg-[#fad3d1] border-2 border-[#c83e3b] text-[#9e2424] text-xs font-black shrink-0 transition" title="刪除此存檔">🗑️ 刪除</button>
+              class="px-2 py-1 rounded-lg bg-[#fde9e8] hover:bg-[#fad3d1] border border-[#c83e3b] text-[#9e2424] text-[11px] font-black shrink-0 transition" title="刪除此存檔">🗑️ 刪除</button>
           </div>
         `;
       }).join('');
@@ -6311,52 +6350,175 @@
 
     function toggleTeacherDemoMode() {
       AudioEngine.playClick();
-      store.settings.teacherDemoMode = !store.settings.teacherDemoMode;
-      saveState();
-      updateToolbarUI();
-      if (currentView === 'case') renderCaseView();
+      if (store.settings.teacherDemoMode) {
+        store.settings.teacherDemoMode = false;
+        saveState();
+        updateToolbarUI();
+        if (currentView === 'case') renderCaseView();
+        return;
+      }
+      openTeacherPwdModal();
     }
+
+    function openTeacherPwdModal() {
+      const modal = document.getElementById('teacher-pwd-modal');
+      const input = document.getElementById('teacher-pwd-input');
+      const err = document.getElementById('teacher-pwd-error');
+      if (input) input.value = '';
+      if (err) err.classList.add('hidden');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function appendTeacherPwdDigit(digit) {
+      const input = document.getElementById('teacher-pwd-input');
+      const err = document.getElementById('teacher-pwd-error');
+      if (!input) return;
+      AudioEngine.playClick();
+      if (err) err.classList.add('hidden');
+      if (input.value.length < 10) {
+        input.value += digit;
+      }
+    }
+
+    function backspaceTeacherPwdDigit() {
+      const input = document.getElementById('teacher-pwd-input');
+      const err = document.getElementById('teacher-pwd-error');
+      if (!input) return;
+      AudioEngine.playClick();
+      if (err) err.classList.add('hidden');
+      input.value = input.value.slice(0, -1);
+    }
+
+    function clearTeacherPwdDigit() {
+      const input = document.getElementById('teacher-pwd-input');
+      const err = document.getElementById('teacher-pwd-error');
+      if (!input) return;
+      AudioEngine.playClick();
+      if (err) err.classList.add('hidden');
+      input.value = '';
+    }
+
+    function closeTeacherPwdModal() {
+      AudioEngine.playClick();
+      const modal = document.getElementById('teacher-pwd-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function verifyTeacherDemoPassword() {
+      const input = document.getElementById('teacher-pwd-input');
+      const err = document.getElementById('teacher-pwd-error');
+      const val = (input?.value || '').trim();
+      if (val === '6954') {
+        AudioEngine.playClue();
+        store.settings.teacherDemoMode = true;
+        saveState();
+        closeTeacherPwdModal();
+        updateToolbarUI();
+        if (currentView === 'case') renderCaseView();
+      } else {
+        AudioEngine.playGentleWarn();
+        if (err) err.classList.remove('hidden');
+        if (input) {
+          input.value = '';
+        }
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('teacher-pwd-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        appendTeacherPwdDigit(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        backspaceTeacherPwdDigit();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeTeacherPwdModal();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        verifyTeacherDemoPassword();
+      }
+    });
 
     function exportAllProfilesJSON() {
       AudioEngine.playClick();
       const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `閱讀小偵探全班存檔備份_${new Date().toISOString().slice(0, 10)}.json`;
+      const now = new Date();
+      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+      link.download = `閱讀小偵探_全班備份_${stamp}.json`;
+      link.href = url;
       link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function importAllProfilesJSON(evt) {
-      const file = evt.target.files?.[0];
+      const file = evt?.target?.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = (e) => {
         try {
-          const parsed = JSON.parse(reader.result);
-          if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length) {
-            store.profiles = parsed.profiles.map(normalizeProfile);
-            store.activeProfileId = parsed.activeProfileId || store.profiles[0].id;
-            bindActiveProfile();
-            saveState();
-            AudioEngine.playCaseSolved();
-            closeTeacherModal();
-            renderStartScreen();
-            updateToolbarUI();
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.profiles) || !parsed.profiles.length) {
+            throw new Error('Invalid backup');
           }
-        } catch (e) {
+          store = {
+            activeProfileId: parsed.activeProfileId || parsed.profiles[0].id,
+            profiles: parsed.profiles.map(normalizeProfile),
+            settings: { ...createDefaultGlobalStore().settings, ...(parsed.settings || {}) }
+          };
+          bindActiveProfile();
+          applyGlobalSettings();
+          saveState();
+          AudioEngine.playCaseSolved();
+          closeTeacherModal();
+          renderStartScreen();
+          updateToolbarUI();
+        } catch (err) {
           AudioEngine.playGentleWarn();
+          openConfirmModal({
+            icon: '⚠️',
+            title: '備份檔格式不正確',
+            desc: '請確認匯入的是由本系統匯出的 .json 備份檔喔！',
+            okText: '我知道了',
+            onConfirm: () => {}
+          });
+        } finally {
+          evt.target.value = '';
         }
       };
       reader.readAsText(file);
     }
 
-    function openConfirmModal({ icon = '🤔', title, desc, okText = '確定', onConfirm }) {
+    function confirmClearAllData() {
+      openConfirmModal({
+        icon: '🗑️',
+        title: '清除本機全部紀錄？',
+        desc: '這將會刪除這台設備上所有同學的偵探存檔、金幣、造型與破案紀錄，且無法復原！',
+        okText: '確定全部清除',
+        onConfirm: () => {
+          localStorage.removeItem(STORAGE_KEY);
+          store = createDefaultGlobalStore();
+          bindActiveProfile();
+          applyGlobalSettings();
+          saveState();
+          closeTeacherModal();
+          renderStartScreen();
+          switchView('start');
+        }
+      });
+    }
+
+    function openConfirmModal({ icon = '🤔', title = '', desc = '', okText = '確定', onConfirm = null }) {
       AudioEngine.playClick();
       document.getElementById('confirm-icon').textContent = icon;
       document.getElementById('confirm-title').textContent = title;
       document.getElementById('confirm-desc').textContent = desc;
       document.getElementById('confirm-ok-btn').textContent = okText;
-      confirmActionCallback = onConfirm;
+      confirmActionCallback = typeof onConfirm === 'function' ? onConfirm : null;
       document.getElementById('confirm-modal').classList.remove('hidden');
     }
 
@@ -6369,21 +6531,20 @@
     function executeConfirmModal() {
       const cb = confirmActionCallback;
       closeConfirmModal();
-      if (typeof cb === 'function') cb();
+      if (cb) cb();
     }
 
     /* -----------------------------------------
-       19. 平板虛擬鍵盤與直橫旋轉自適應
+       19. 平板虛擬鍵盤與直橫旋轉自適應控制
        ----------------------------------------- */
     let lastKeyboardOpenState = false;
+    let baseViewportHeight = window.innerHeight || 768;
     let lastKnownWidth = 0;
     let lastKnownHeight = 0;
-    let baseViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
 
     function getActualContainerSize() {
-      const vv = window.visualViewport;
-      const w = Math.round(document.documentElement.clientWidth || (vv ? vv.width : window.innerWidth));
-      const h = Math.round(document.documentElement.clientHeight || (vv ? vv.height : window.innerHeight));
+      const w = document.documentElement.clientWidth || window.innerWidth || 0;
+      const h = document.documentElement.clientHeight || window.innerHeight || 0;
       return { w, h };
     }
 
@@ -6397,39 +6558,18 @@
 
     function syncOrientationLayout() {
       const { w, h } = getActualContainerSize();
-      if (w <= 0 || h <= 0) return;
-
-      // 結合實際容器寬高比與螢幕方向（在 iPad 預覽框中以實際容器寬高比為準，直立時寬度較窄自動切換直立排版）
-      const isPortrait = (h > w) || (w < 820 && window.innerHeight >= window.innerWidth);
-
+      const isPortrait = h > w && w < 1024;
       document.documentElement.classList.toggle('is-portrait', isPortrait);
       document.body.classList.toggle('is-portrait', isPortrait);
       document.documentElement.classList.toggle('is-landscape', !isPortrait);
       document.body.classList.toggle('is-landscape', !isPortrait);
-
-      // 強制 iPad Safari / Google Chrome 重新計算內嵌視窗寬高與彈性排版
-      document.documentElement.style.width = '100%';
-      document.body.style.width = '100%';
-      void document.body.offsetHeight;
-      document.documentElement.style.removeProperty('width');
-      document.body.style.removeProperty('width');
-
-      if (currentView === 'office') {
-        OfficeEngine.syncDOM(false);
-      }
     }
 
     function handleOrientationRotated() {
       closeKeyboardLayout();
-      [0, 40, 120, 260, 500, 800].forEach(delay => {
-        setTimeout(() => {
-          const { w, h } = getActualContainerSize();
-          lastKnownWidth = w;
-          lastKnownHeight = h;
-          baseViewportHeight = window.visualViewport ? window.visualViewport.height : h;
-          syncViewportForKeyboard();
-        }, delay);
-      });
+      syncOrientationLayout();
+      setTimeout(syncOrientationLayout, 80);
+      setTimeout(syncOrientationLayout, 260);
     }
 
     function syncViewportForKeyboard() {
