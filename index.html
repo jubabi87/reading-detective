@@ -3883,14 +3883,16 @@
       const hasUploaded = uploadedCases.length > 0;
       if (!hasCustom && !hasUploaded) return '';
 
-      // 精簡壓縮各案自訂答案（將 step1CharMarks 轉為極短 RLE 字串，確保 QR 碼可完整容納）
+      // 極簡差異化壓縮：只保留有變動的欄位，大幅降低 QR 碼網點密度讓手機/平板秒掃成功
       const compactCA = {};
       Object.keys(customAnswers).forEach(cid => {
         const ov = customAnswers[cid];
         if (!ov) return;
         const item = {};
         if (ov.step1CharMarks && typeof ov.step1CharMarks === 'object') {
-          item.rle = compressCharMarksRLE(ov.step1CharMarks);
+          const rle = compressCharMarksRLE(ov.step1CharMarks);
+          // 僅在字元標記字串精簡時才寫入，避免冗長 RLE 撐爆 QR 碼密度
+          if (rle && rle.length <= 280) item.rle = rle;
         } else if (Array.isArray(ov.step1DeleteRules) || Array.isArray(ov.step1KeepRules)) {
           if (ov.step1DeleteRules) item.dr = ov.step1DeleteRules;
           if (ov.step1KeepRules) item.kr = ov.step1KeepRules;
@@ -3910,10 +3912,23 @@
         if (Object.keys(item).length) compactCA[cid] = item;
       });
 
+      const compactUC = uploadedCases.map(uc => ({
+        id: uc.id,
+        code: uc.code,
+        title: uc.title,
+        brief: uc.brief,
+        fullText: uc.fullText,
+        paragraphs: uc.paragraphs,
+        step2Questions: uc.step2Questions,
+        step3Order: uc.step3Order,
+        step3Joined: uc.step3Joined,
+        step4: uc.step4
+      }));
+
       const payload = {
         v: 2,
         ca: compactCA,
-        uc: uploadedCases
+        uc: compactUC
       };
       const jsonStr = JSON.stringify(payload);
       const b64 = btoa(unescape(encodeURIComponent(jsonStr)))
@@ -7454,32 +7469,42 @@
         return;
       }
 
-      try {
-        if (candidate.length > 2600) {
-          throw new Error('URL_TOO_LONG_FOR_QR');
-        }
+      // 依容器大小限制最大安全字元數，確保每個 QR 碼黑點 >= 2.2px，手機與 iPad 相機才能清晰對焦掃描
+      const maxScannableLen = sizePx >= 260 ? 900 : 480;
+
+      const drawCrispQR = (textToEncode) => {
+        targetBox.innerHTML = '';
         new QRCode(targetBox, {
-          text: candidate,
+          text: textToEncode,
           width: sizePx,
           height: sizePx,
-          colorDark: '#3d2817',
+          colorDark: '#000000',
           colorLight: '#ffffff',
           correctLevel: QRCode.CorrectLevel.L
         });
+        const img = targetBox.querySelector('img');
+        const canvas = targetBox.querySelector('canvas');
+        if (img) {
+          img.style.imageRendering = 'pixelated';
+          img.style.width = `${sizePx}px`;
+          img.style.height = `${sizePx}px`;
+        }
+        if (canvas) {
+          canvas.style.imageRendering = 'pixelated';
+        }
+      };
+
+      try {
+        if (candidate.length > maxScannableLen) {
+          throw new Error('URL_DENSITY_TOO_HIGH_FOR_CAMERA');
+        }
+        drawCrispQR(candidate);
       } catch (err) {
-        targetBox.innerHTML = '';
         try {
-          new QRCode(targetBox, {
-            text: cleanBaseOnly,
-            width: sizePx,
-            height: sizePx,
-            colorDark: '#3d2817',
-            colorLight: '#ffffff',
-            correctLevel: QRCode.CorrectLevel.L
-          });
+          drawCrispQR(cleanBaseOnly);
           const tipEl = document.getElementById('local-url-tip');
           if (tipEl) {
-            tipEl.textContent = '💡 自訂題庫內容較長，QR 碼已自動切換為乾淨網址（若需同步完整自訂題庫給其他平板，請點擊下方「💾 匯出本機全班存檔 (.json)」傳給學生匯入即可）！';
+            tipEl.textContent = '💡 為確保平板相機一秒清晰掃描，QR 碼已自動切換為高清晰主網址（若需同步完整自訂題庫給其他平板，請點「🖥️ 全螢幕放大投影」掃描，或使用下方「💾 匯出本機全班存檔 (.json)」）！';
             tipEl.classList.remove('hidden');
           }
         } catch (e2) {
@@ -7490,7 +7515,7 @@
 
     function regenerateQRCode(urlText) {
       const box = document.getElementById('qrcode-box');
-      renderSafeQRCode(box, urlText, 172);
+      renderSafeQRCode(box, urlText, 180);
     }
 
     function syncTeacherShareURLAndQR(showFeedback = false) {
@@ -7550,8 +7575,8 @@
       const url = (document.getElementById('share-url-input')?.value || buildShareURLWithTeacherConfig(getDefaultCleanShareBaseURL())).trim();
       const box = document.getElementById('qrcode-fullscreen-box');
       const urlLabel = document.getElementById('qr-fullscreen-url');
-      renderSafeQRCode(box, url, 280);
-      if (urlLabel) urlLabel.textContent = url.length > 1800 ? url.split('#')[0] : url;
+      renderSafeQRCode(box, url, 320);
+      if (urlLabel) urlLabel.textContent = url.length > 900 ? url.split('#')[0] : url;
       document.getElementById('qr-fullscreen-modal')?.classList.remove('hidden');
     }
 
