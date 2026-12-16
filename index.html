@@ -13,6 +13,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
   <!-- 載入 QRCode 產生器函式庫（教師即時投影分享用） -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- 載入 Mammoth.js（解析 Word .docx 檔案純文字）與 PDF.js（解析 PDF 檔案文字） -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
   <style>
     /* =========================================
@@ -1623,27 +1626,35 @@
       </div>
 
       <!-- 特教分層鷹架控制 -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div class="bg-[#fffaf0] border-2 border-[#d9c3a3] rounded-2xl p-4 space-y-2">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-[#fffaf0] border-2 border-[#d9c3a3] rounded-2xl p-3.5 space-y-2">
           <div class="text-sm font-black text-[#3d2817]">🎯 學生作答鷹架模式</div>
-          <p class="text-xs font-bold text-[#6e533e]">依學生能力即時切換步驟四與提示強度</p>
-          <div class="flex gap-2 pt-1">
+          <p class="text-xs font-bold text-[#6e533e]">依學生能力切換步驟四提示強度</p>
+          <div class="flex gap-1.5 pt-1">
             <button onclick="setScaffoldMode('scaffold')" id="btn-mode-scaffold" class="pixel-btn flex-1 py-2 text-xs">🌱 基礎引導</button>
             <button onclick="setScaffoldMode('challenge')" id="btn-mode-challenge" class="pixel-btn flex-1 py-2 text-xs">🔥 挑戰自寫</button>
           </div>
         </div>
 
-        <div class="bg-[#fffaf0] border-2 border-[#d9c3a3] rounded-2xl p-4 space-y-2">
+        <div class="bg-[#fffaf0] border-2 border-[#d9c3a3] rounded-2xl p-3.5 space-y-2">
           <div class="text-sm font-black text-[#3d2817]">🎓 教師示範全解鎖</div>
           <p class="text-xs font-bold text-[#6e533e]">講課時可自由跳轉四步驟示範</p>
           <button onclick="toggleTeacherDemoMode()" id="btn-teacher-demo" class="pixel-btn w-full py-2 text-xs mt-1"></button>
         </div>
 
-        <div class="bg-[#fffaf0] border-2 border-[#d9c3a3] rounded-2xl p-4 space-y-2">
+        <div class="bg-[#fffaf0] border-2 border-[#d9c3a3] rounded-2xl p-3.5 space-y-2">
           <div class="text-sm font-black text-[#3d2817]">⚙️ 教師自訂各模式答案</div>
-          <p class="text-xs font-bold text-[#6e533e]">需密碼驗證，可自行調整四步驟標準答案</p>
+          <p class="text-xs font-bold text-[#6e533e]">需密碼驗證，調整四步驟標準答案</p>
           <button onclick="openCustomAnswerAuth()" class="pixel-btn bg-[#8e5cc7] hover:bg-[#7748ad] text-white w-full py-2 text-xs mt-1">
             <span>🔐 進入自訂答案設定</span>
+          </button>
+        </div>
+
+        <div class="bg-[#fffaf0] border-2 border-[#d9c3a3] rounded-2xl p-3.5 space-y-2">
+          <div class="text-sm font-black text-[#3d2817]">📤 教師上傳新案件</div>
+          <p class="text-xs font-bold text-[#6e533e]">上傳檔案或貼上文本自動生成題庫</p>
+          <button onclick="openTeacherUploadAuth()" class="pixel-btn bg-[#2b8a8e] hover:bg-[#216e72] text-white w-full py-2 text-xs mt-1">
+            <span>🔐 上傳／新增案件</span>
           </button>
         </div>
       </div>
@@ -1795,6 +1806,33 @@
         <button onclick="saveAndCloseCustomAnswerModal()" class="pixel-btn bg-[#4d9a3e] hover:bg-[#3f8232] text-white px-6 py-2 text-sm min-h-[40px]">
           <span>✅ 完成並套用答案</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       彈窗八：教師上傳新案件與自動生成四步驟編輯面板
+       ========================================= -->
+  <div id="teacher-upload-modal" class="fixed inset-0 z-[74] hidden bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="pixel-card bg-[#fffdf7] w-full max-w-4xl max-h-[92vh] flex flex-col p-4 sm:p-6 gap-3.5 animate-pop overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#e5cfb2] pb-2.5 shrink-0">
+        <div>
+          <h3 class="text-lg sm:text-xl font-black text-[#3d2817]">📤 教師上傳新案件（自動生成四步驟題庫）</h3>
+          <p class="text-xs font-bold text-[#6e533e]">上傳 Word（.docx）、PDF（.pdf）或純文字檔（.txt），系統自動偵測生成選項與答案，也可自由微調！</p>
+        </div>
+        <button onclick="closeTeacherUploadModal()" class="pixel-btn bg-[#fffaf0] text-[#3d2817] px-3 py-1.5 text-sm min-h-[36px]">✕</button>
+      </div>
+
+      <div id="teacher-upload-body" class="flex-1 min-h-0 overflow-y-auto space-y-3.5 pr-1"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t-2 border-dashed border-[#d9c3a3] shrink-0">
+        <span class="text-xs font-bold text-[#1f5c94]">💡 發布後會加入「案件檔案室」，也可在「教師自訂各模式答案」再次調整</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeTeacherUploadModal()" class="pixel-btn bg-[#fffaf0] text-[#3d2817] px-4 py-2 text-xs sm:text-sm min-h-[40px]">取消</button>
+          <button type="button" id="btn-publish-uploaded-case" onclick="publishUploadedTeacherCase()" class="hidden pixel-btn bg-[#4d9a3e] hover:bg-[#3f8232] text-white px-5 py-2 text-xs sm:text-sm min-h-[40px]">
+            <span>🚀 確認發布並加入案件室</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2159,7 +2197,7 @@
         {
           id: 'flashlight', slot: 'hand', name: '夜巡手電筒', emoji: '🔦', price: 135,
           desc: '手持裝備・照亮黑暗角落的超亮偵探手電筒',
-          overlaySvg: `<g transform="rotate(28 49 52)"><polygon points="51.5,38 57.5,24 44.5,24" fill="#fff3bf" opacity="0.72"/><rect x="46.5" y="38" width="9" height="4.5" rx="1.2" fill="#ffd43b" stroke="#2b1810" stroke-width="1.5"/><rect x="47.8" y="42.5" width="6.4" height="14" rx="2" fill="#3982c7" stroke="#2b1810" stroke-width="1.6"/><rect x="49.8" y="45" width="2.4" height="3.2" rx="0.6" fill="#ffd43b"/></g>`
+          overlaySvg: `<defs><linearGradient id="flBeamGrad" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="#ffd43b" stop-opacity="0.72"/><stop offset="65%" stop-color="#fff3bf" stop-opacity="0.45"/><stop offset="100%" stop-color="#fff9db" stop-opacity="0"/></linearGradient></defs><g transform="rotate(14 51 54)"><path d="M51,38 L44,21 Q51,18.5 58,21 Z" fill="url(#flBeamGrad)"/><rect x="46.5" y="38" width="9" height="4.5" rx="1.2" fill="#ffd43b" stroke="#2b1810" stroke-width="1.5"/><rect x="47.8" y="42.5" width="6.4" height="14" rx="2" fill="#3982c7" stroke="#2b1810" stroke-width="1.6"/><rect x="49.8" y="45" width="2.4" height="3.2" rx="0.6" fill="#ffd43b"/></g>`
         },
         {
           id: 'magic_wand', slot: 'hand', name: '星光魔法棒', emoji: '🪄', price: 210,
@@ -3335,6 +3373,20 @@
     }
 
     const DEFAULT_CASES_SNAPSHOT = JSON.parse(JSON.stringify(CASES));
+    const BUILTIN_CASE_COUNT = DEFAULT_CASES_SNAPSHOT.length;
+
+    function rebuildAllCasesList() {
+      CASES.length = 0;
+      DEFAULT_CASES_SNAPSHOT.forEach(c => CASES.push(JSON.parse(JSON.stringify(c))));
+      const uploaded = (store && store.settings && Array.isArray(store.settings.uploadedCases))
+        ? store.settings.uploadedCases
+        : [];
+      uploaded.forEach(uc => {
+        if (uc && uc.id && Array.isArray(uc.paragraphs)) {
+          CASES.push(JSON.parse(JSON.stringify(uc)));
+        }
+      });
+    }
 
     function rebuildParagraphsByCustomCharMarks(freshCase, charMarksMap) {
       const rawParas = freshCase.paragraphs.map(p => p.map(s => s.text).join(''));
@@ -3445,9 +3497,10 @@
     }
 
     function applyCustomAnswersToCases() {
+      rebuildAllCasesList();
       const customMap = (store && store.settings && store.settings.customAnswers) ? store.settings.customAnswers : {};
-      DEFAULT_CASES_SNAPSHOT.forEach((origCase, cIdx) => {
-        const fresh = JSON.parse(JSON.stringify(origCase));
+      CASES.forEach((baseCase, cIdx) => {
+        const fresh = JSON.parse(JSON.stringify(baseCase));
         fresh.paragraphs.flat().forEach(seg => {
           if (typeof seg.keepPoints !== 'number') {
             seg.keepPoints = seg.isDelete ? 0 : 1;
@@ -3621,7 +3674,8 @@
           sfxEnabled: true,
           scaffoldMode: 'challenge', // 預設較難模式（自由修飾主題句）
           teacherDemoMode: false,
-          customAnswers: {}
+          customAnswers: {},
+          uploadedCases: []
         }
       };
     }
@@ -3770,6 +3824,11 @@
             settings: { ...def.settings, ...(parsed.settings || {}), autoTTS: false }
           };
           applyCustomAnswersToCases();
+          store.profiles.forEach(p => {
+            CASES.forEach(c => {
+              if (!p.cases[c.id]) p.cases[c.id] = createEmptyCaseProgress();
+            });
+          });
         }
       } catch (e) {
         store = createDefaultGlobalStore();
@@ -5316,6 +5375,11 @@
       document.getElementById('lobby-welcome-title').textContent = `${getDisplayDetectiveTitle()}，請挑選今天要偵辦的案件檔案！`;
       const solvedCount = CASES.filter(c => state.cases[c.id].unlockedStep >= 4).length;
       document.getElementById('lobby-solved-count').textContent = `已破案：${solvedCount} / ${CASES.length}`;
+
+      const filterAllBtn = document.getElementById('filter-btn-all');
+      const filterClassicBtn = document.getElementById('filter-btn-classic');
+      if (filterAllBtn) filterAllBtn.textContent = `全部 (${CASES.length})`;
+      if (filterClassicBtn) filterClassicBtn.textContent = `📚 經典 (${CASES.filter(c => c.category === 'classic').length})`;
 
       ['all', 'christmas', 'classic'].forEach(f => {
         const btn = document.getElementById(`filter-btn-${f}`);
@@ -7250,13 +7314,7 @@
       if (urlLabel) urlLabel.textContent = url;
       document.getElementById('qr-fullscreen-modal').classList.remove('hidden');
     }
-
-    function closeQRFullscreen() {
-      AudioEngine.playClick();
-      document.getElementById('qr-fullscreen-modal').classList.add('hidden');
-    }
-
-    let teacherPwdAction = 'demo'; // 'demo' 或 'customAnswers'
+    let teacherPwdAction = 'demo'; // 'demo' | 'customAnswers' | 'uploadCase'
 
     function toggleTeacherDemoMode() {
       AudioEngine.playClick();
@@ -7275,6 +7333,12 @@
       AudioEngine.playClick();
       teacherPwdAction = 'customAnswers';
       openTeacherPwdModal('🔐 教師自訂答案密碼驗證');
+    }
+
+    function openTeacherUploadAuth() {
+      AudioEngine.playClick();
+      teacherPwdAction = 'uploadCase';
+      openTeacherPwdModal('🔐 教師上傳新案件密碼驗證');
     }
 
     function openTeacherPwdModal(titleText = '🔐 教師示範模式密碼驗證') {
@@ -7343,6 +7407,10 @@
           openCustomAnswerModal();
           return;
         }
+        if (teacherPwdAction === 'uploadCase') {
+          openTeacherUploadModal();
+          return;
+        }
         store.settings.teacherDemoMode = true;
         saveState();
         updateToolbarUI();
@@ -7369,7 +7437,7 @@
     function openCustomAnswerModal() {
       const sel = document.getElementById('custom-ans-case-select');
       if (sel) {
-        sel.innerHTML = CASES.map(c => `<option value="${c.id}">${c.code} ${c.title}</option>`).join('');
+        sel.innerHTML = CASES.map(c => `<option value="${c.id}">${c.code} ${c.title}${c.isTeacherUploaded ? '（教師上傳）' : ''}</option>`).join('');
         customAnsCaseId = activeCaseId || CASES[0].id;
         sel.value = customAnsCaseId;
       }
@@ -7803,6 +7871,554 @@
       applyCustomAnswersToCases();
       saveState();
       renderCustomAnswerEditor();
+    }
+
+    /* -----------------------------------------
+       18.6 教師上傳新案件與智慧自動生成四步驟題庫
+       ----------------------------------------- */
+    let teacherUploadDraft = {
+      title: '',
+      brief: '',
+      rawText: '',
+      generatedCase: null,
+      editTab: 0
+    };
+
+    function openTeacherUploadModal() {
+      teacherUploadDraft = {
+        title: '',
+        brief: '',
+        rawText: '',
+        generatedCase: null,
+        editTab: 0
+      };
+      renderTeacherUploadModal();
+      document.getElementById('teacher-upload-modal').classList.remove('hidden');
+    }
+
+    function closeTeacherUploadModal() {
+      AudioEngine.playClick();
+      document.getElementById('teacher-upload-modal').classList.add('hidden');
+    }
+
+    async function extractTextFromUploadedFile(file) {
+      const fileName = (file.name || '').toLowerCase();
+      if (fileName.endsWith('.docx')) {
+        if (typeof mammoth === 'undefined') {
+          throw new Error('Word 解析元件尚未載入完成，請稍後再試或直接貼上課文文字。');
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer });
+        return String(result.value || '').trim();
+      }
+      if (fileName.endsWith('.pdf')) {
+        if (typeof pdfjsLib === 'undefined') {
+          throw new Error('PDF 解析元件尚未載入完成，請稍後再試或直接貼上課文文字。');
+        }
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const arrayBuffer = await file.arrayBuffer();
+        const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const pageTexts = [];
+        for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+          const page = await pdfDoc.getPage(pageNum);
+          const textContent = await page.getTextContent();
+          const lines = [];
+          let currentLine = '';
+          let lastY = null;
+          for (const item of textContent.items) {
+            const str = item.str || '';
+            const y = Array.isArray(item.transform) ? item.transform[5] : null;
+            if (lastY !== null && y !== null && Math.abs(y - lastY) > 6) {
+              if (currentLine.trim()) lines.push(currentLine.trim());
+              currentLine = str;
+            } else {
+              currentLine += str;
+            }
+            if (y !== null) lastY = y;
+          }
+          if (currentLine.trim()) lines.push(currentLine.trim());
+          if (lines.length) pageTexts.push(lines.join('\n'));
+        }
+        return pageTexts.join('\n').trim();
+      }
+      if (fileName.endsWith('.doc')) {
+        throw new Error('目前支援新版 Word（.docx）、PDF（.pdf）與純文字檔（.txt），舊版 .doc 請先另存為 .docx 或 .pdf 再上傳喔！');
+      }
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(String(e.target?.result || '').trim());
+        reader.onerror = () => reject(new Error('讀取文字檔案失敗，請重試。'));
+        reader.readAsText(file, 'UTF-8');
+      });
+    }
+
+    async function handleTeacherTextFileUpload(evt) {
+      const file = evt?.target?.files?.[0];
+      if (!file) return;
+      const statusEl = document.getElementById('tu-upload-status');
+      if (statusEl) {
+        statusEl.textContent = `⏳ 正在解析「${file.name}」的文字內容...`;
+        statusEl.classList.remove('hidden');
+      }
+      try {
+        const content = await extractTextFromUploadedFile(file);
+        if (!content) {
+          throw new Error('檔案內未偵測到可讀取的文字（若為掃描圖片型 PDF，請直接複製貼上課文文字）。');
+        }
+        teacherUploadDraft.rawText = content;
+        if (!teacherUploadDraft.title) {
+          teacherUploadDraft.title = file.name.replace(/\.[^/.]+$/, '');
+        }
+        AudioEngine.playClue();
+        renderTeacherUploadModal();
+      } catch (err) {
+        AudioEngine.playGentleWarn();
+        if (statusEl) statusEl.classList.add('hidden');
+        openConfirmModal({
+          icon: '⚠️',
+          title: '檔案解析提醒',
+          desc: err?.message || '無法讀取此檔案內容，請確認檔案格式為 .docx、.pdf 或 .txt！',
+          okText: '我知道了',
+          onConfirm: () => {}
+        });
+      } finally {
+        evt.target.value = '';
+      }
+    }
+
+    function autoGenerateCaseFromText(titleRaw, briefRaw, fullTextRaw) {
+      const cleanFull = fullTextRaw.replace(/\r\n/g, '\n').trim();
+      const nextNum = CASES.length + 1;
+      const caseId = `custom_case_${Date.now()}`;
+      const code = `CASE ${String(nextNum).padStart(2, '0')}`;
+      const title = (titleRaw || '').trim() || `自訂課文案件 #${nextNum - BUILTIN_CASE_COUNT}`;
+
+      // 依換行分段，若無換行則視為單段
+      const rawParaLines = cleanFull.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      const paraSources = rawParaLines.length > 0 ? rawParaLines : [cleanFull];
+
+      // 細切子句（保留標點）並智慧判斷應刪細節與保留重點
+      const detailPatterns = /(形容|彷彿|好像|如同|笑得|露出|表情|心想|心裡|不知不覺|輕輕|慢慢|悄悄|突然|忽然|一陣陣|閃亮|美麗|可愛|可怕|悲傷|開心地|興奮地|難過地|「[^」]{12,}」)/;
+      let segIdx = 1;
+      const allClauses = [];
+
+      const paragraphs = paraSources.map((pText, pIdx) => {
+        const pieces = pText.split(/(?<=[，。！？；])/).map(s => s.trim()).filter(Boolean);
+        const clauses = pieces.length > 0 ? pieces : [pText];
+        return clauses.map((clause, cIdx) => {
+          const pureLen = Array.from(clause.replace(/[，。！？：「」『』、；（）\s]/g, '')).length;
+          const isFirstOrLast = (pIdx === 0 && cIdx === 0) || (pIdx === paraSources.length - 1 && cIdx === clauses.length - 1);
+          const isDelete = !isFirstOrLast && clauses.length > 2 && (detailPatterns.test(clause) || pureLen >= 18);
+          const keepPoints = isDelete ? 0 : (isFirstOrLast ? 2 : 1);
+          const segObj = {
+            id: `${caseId}_p${pIdx + 1}_${segIdx++}`,
+            text: clause,
+            isDelete,
+            keepPoints,
+            reason: isDelete ? '這是描寫神情、修辭或背景過程的細節，刪掉不影響主要文意！' : '',
+            keepReason: isDelete ? '' : '這是故事的重要人物或關鍵事件，要保留下來喔！'
+          };
+          allClauses.push(segObj);
+          return segObj;
+        });
+      });
+
+      const keptClauses = allClauses.filter(s => !s.isDelete);
+      const sourceForSummary = keptClauses.length >= 2 ? keptClauses : allClauses;
+
+      // 均分為 3 段核心線索（供步驟二、步驟三使用）
+      const chunkCount = Math.min(3, Math.max(2, sourceForSummary.length));
+      const chunkSize = Math.ceil(sourceForSummary.length / chunkCount);
+      const step3Order = [];
+      for (let i = 0; i < chunkCount; i++) {
+        const slice = sourceForSummary.slice(i * chunkSize, (i + 1) * chunkSize);
+        if (slice.length > 0) {
+          const joined = slice.map(s => s.text).join('').replace(/[，。！？；]+$/g, '').trim();
+          if (joined) step3Order.push(joined);
+        }
+      }
+      if (step3Order.length < 2) {
+        const half = Math.ceil(cleanFull.length / 2);
+        step3Order.length = 0;
+        step3Order.push(cleanFull.slice(0, half).replace(/[，。！？；]+$/g, ''));
+        step3Order.push(cleanFull.slice(half).replace(/[，。！？；]+$/g, '') || '完成重要任務');
+      }
+
+      const distractorsPool = [
+        ['大家各自回家睡覺', '完全沒有發生任何事'],
+        ['忘記原本的計畫了', '轉身離開不再回來'],
+        ['所有人都放棄了', '和故事內容完全相反']
+      ];
+
+      const step2Questions = step3Order.map((clueText, qIdx) => {
+        const dPair = distractorsPool[qIdx % distractorsPool.length];
+        return {
+          prompt: `第 ${qIdx + 1} 段重點濃縮：這一段主要在說什麼？`,
+          options: [clueText, dPair[0], dPair[1]],
+          answer: 0,
+          cardText: clueText,
+          feedback: `答對了！這一段的核心線索就是「${clueText}」！`
+        };
+      });
+
+      const step3Joined = `${step3Order.join('，')}。`;
+      const modelSummary = step3Order.length >= 3
+        ? `${step3Order[0]}，接著${step3Order[1]}，最後${step3Order[2]}。`
+        : `${step3Order.join('，最後')}。`;
+      const maxChars = Math.max(45, Array.from(modelSummary).length + 12);
+
+      // 擷取關鍵詞（取每段前 3~5 字作為必備關鍵詞與快貼按鍵）
+      const keywordChips = step3Order.map(s => {
+        const clean = s.replace(/[，。！？：「」『』、；（）\s]/g, '');
+        return clean.slice(0, Math.min(6, clean.length));
+      }).filter(Boolean);
+      const requiredKeywords = keywordChips.map(k => k.slice(0, Math.min(3, k.length))).filter(Boolean);
+
+      const scaffoldSteps = step3Order.map((clueText, sIdx) => {
+        const prefix = sIdx === 0 ? '' : (sIdx === step3Order.length - 1 ? '最後' : '接著');
+        const suffix = sIdx === step3Order.length - 1 ? '。' : '，';
+        const correctOpt = `${prefix}${clueText}${suffix}`;
+        const dPair = distractorsPool[sIdx % distractorsPool.length];
+        return {
+          label: `第 ${sIdx + 1} 句順暢連接：`,
+          options: [correctOpt, `${prefix}${dPair[0]}${suffix}`, `${prefix}${dPair[1]}${suffix}`],
+          answer: 0
+        };
+      });
+
+      return {
+        id: caseId,
+        category: 'classic',
+        code,
+        title,
+        difficulty: '✨ 教師自訂案件',
+        emoji: '📝',
+        badgeId: 'polisher',
+        isTeacherUploaded: true,
+        brief: (briefRaw || '').trim() || `${cleanFull.slice(0, 36)}${cleanFull.length > 36 ? '…' : ''}`,
+        fullText: cleanFull,
+        paragraphs,
+        step2Questions,
+        step3Order,
+        step3Joined,
+        step4: {
+          maxChars,
+          modelSummary,
+          requiredKeywords: requiredKeywords.length ? requiredKeywords : [keywordChips[0] || title.slice(0, 2)],
+          scaffoldSteps,
+          keywordChips: keywordChips.length ? keywordChips : step3Order,
+          connectorChips: ['接著', '然後', '結果', '最後', '因此', '，', '。']
+        }
+      };
+    }
+
+    function runAutoGenerateTeacherCase() {
+      const titleVal = (document.getElementById('tu-title-input')?.value || teacherUploadDraft.title || '').trim();
+      const briefVal = (document.getElementById('tu-brief-input')?.value || teacherUploadDraft.brief || '').trim();
+      const textVal = (document.getElementById('tu-rawtext-input')?.value || teacherUploadDraft.rawText || '').trim();
+
+      if (Array.from(textVal).length < 10) {
+        AudioEngine.playGentleWarn();
+        openConfirmModal({
+          icon: '⚠️',
+          title: '課文內容太短囉',
+          desc: '請先上傳文字檔或貼上至少 10 個字的課文文本，系統才能自動偵測生成四步驟題庫喔！',
+          okText: '我知道了',
+          onConfirm: () => {}
+        });
+        return;
+      }
+
+      teacherUploadDraft.title = titleVal;
+      teacherUploadDraft.brief = briefVal;
+      teacherUploadDraft.rawText = textVal;
+      teacherUploadDraft.generatedCase = autoGenerateCaseFromText(titleVal, briefVal, textVal);
+      teacherUploadDraft.editTab = 0;
+      AudioEngine.playStepComplete();
+      renderTeacherUploadModal();
+    }
+
+    function switchTeacherUploadEditTab(tabIdx) {
+      AudioEngine.playClick();
+      teacherUploadDraft.editTab = tabIdx;
+      renderTeacherUploadModal();
+    }
+
+    function toggleUploadedSegDelete(pIdx, sIdx) {
+      const gc = teacherUploadDraft.generatedCase;
+      const seg = gc?.paragraphs?.[pIdx]?.[sIdx];
+      if (!seg) return;
+      AudioEngine.playClick();
+      seg.isDelete = !seg.isDelete;
+      seg.keepPoints = seg.isDelete ? 0 : 1;
+      renderTeacherUploadModal();
+    }
+
+    function setUploadedSegPoints(pIdx, sIdx, pts) {
+      const gc = teacherUploadDraft.generatedCase;
+      const seg = gc?.paragraphs?.[pIdx]?.[sIdx];
+      if (!seg || seg.isDelete) return;
+      AudioEngine.playClick();
+      seg.keepPoints = pts;
+      renderTeacherUploadModal();
+    }
+
+    function updateUploadedStep2Opt(qIdx, oIdx, val) {
+      const gc = teacherUploadDraft.generatedCase;
+      const q = gc?.step2Questions?.[qIdx];
+      if (!q || !val.trim()) return;
+      q.options[oIdx] = val.trim();
+      if (q.answer === oIdx) q.cardText = val.trim();
+    }
+
+    function setUploadedStep2Ans(qIdx, oIdx) {
+      const gc = teacherUploadDraft.generatedCase;
+      const q = gc?.step2Questions?.[qIdx];
+      if (!q) return;
+      AudioEngine.playClue();
+      q.answer = oIdx;
+      q.cardText = q.options[oIdx];
+      renderTeacherUploadModal();
+    }
+
+    function updateUploadedStep3Text(idx, val) {
+      const gc = teacherUploadDraft.generatedCase;
+      if (!gc || gc.step3Order[idx] === undefined || !val.trim()) return;
+      gc.step3Order[idx] = val.trim();
+      gc.step3Joined = `${gc.step3Order.join('，')}。`;
+    }
+
+    function updateUploadedStep4Scaffold(sIdx, val) {
+      const gc = teacherUploadDraft.generatedCase;
+      const st = gc?.step4?.scaffoldSteps?.[sIdx];
+      if (!st || !val.trim()) return;
+      st.options[st.answer] = val.trim();
+    }
+
+    function updateUploadedStep4Keywords(val) {
+      const gc = teacherUploadDraft.generatedCase;
+      if (!gc) return;
+      const list = val.split(/[、,，\s]+/).map(s => s.trim()).filter(Boolean);
+      if (list.length > 0) gc.step4.requiredKeywords = list;
+    }
+
+    function updateUploadedStep4Summary(val) {
+      const gc = teacherUploadDraft.generatedCase;
+      if (!gc || !val.trim()) return;
+      gc.step4.modelSummary = val.trim();
+    }
+
+    function publishUploadedTeacherCase() {
+      const gc = teacherUploadDraft.generatedCase;
+      if (!gc) return;
+      const titleInput = (document.getElementById('tu-title-input')?.value || '').trim();
+      const briefInput = (document.getElementById('tu-brief-input')?.value || '').trim();
+      if (titleInput) gc.title = titleInput;
+      if (briefInput) gc.brief = briefInput;
+
+      if (!Array.isArray(store.settings.uploadedCases)) {
+        store.settings.uploadedCases = [];
+      }
+      store.settings.uploadedCases.push(JSON.parse(JSON.stringify(gc)));
+      applyCustomAnswersToCases();
+      store.profiles.forEach(p => {
+        if (!p.cases[gc.id]) p.cases[gc.id] = createEmptyCaseProgress();
+      });
+      saveState();
+
+      AudioEngine.playCaseSolved();
+      closeTeacherUploadModal();
+      closeTeacherModal();
+      renderOfficeHUD();
+      if (currentView === 'lobby') renderLobby();
+      else goLobby();
+    }
+
+    function deleteUploadedTeacherCase(caseId) {
+      openConfirmModal({
+        icon: '🗑️',
+        title: '刪除此自訂上傳案件？',
+        desc: '刪除後此案件會從案件檔案室移除，確定要刪除嗎？',
+        okText: '確定刪除',
+        onConfirm: () => {
+          if (Array.isArray(store.settings.uploadedCases)) {
+            store.settings.uploadedCases = store.settings.uploadedCases.filter(c => c.id !== caseId);
+          }
+          if (store.settings.customAnswers && store.settings.customAnswers[caseId]) {
+            delete store.settings.customAnswers[caseId];
+          }
+          applyCustomAnswersToCases();
+          saveState();
+          renderTeacherUploadModal();
+          if (currentView === 'lobby') renderLobby();
+        }
+      });
+    }
+
+    function renderTeacherUploadModal() {
+      const body = document.getElementById('teacher-upload-body');
+      const publishBtn = document.getElementById('btn-publish-uploaded-case');
+      if (!body) return;
+
+      const gc = teacherUploadDraft.generatedCase;
+      if (publishBtn) publishBtn.classList.toggle('hidden', !gc);
+
+      const uploadedList = Array.isArray(store.settings?.uploadedCases) ? store.settings.uploadedCases : [];
+      const existingListHTML = uploadedList.length > 0 ? `
+        <div class="bg-[#fffaf0] border-2 border-[#d9c3a3] rounded-2xl p-3 space-y-2">
+          <div class="text-xs font-black text-[#3d2817]">📚 目前已上傳的自訂案件（共 ${uploadedList.length} 案，也可在「教師自訂各模式答案」再次調整）：</div>
+          <div class="flex flex-wrap gap-2">
+            ${uploadedList.map(uc => `
+              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border-2 border-[#3d2817] text-xs font-black">
+                <span>📝 ${uc.code} ${uc.title}</span>
+                <button type="button" onclick="deleteUploadedTeacherCase('${uc.id}')" class="px-1.5 py-0.5 rounded bg-[#fde9e8] text-[#9e2424] hover:bg-[#fad3d1]">🗑️ 刪除</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      let previewEditorHTML = '';
+      if (gc) {
+        const tab = teacherUploadDraft.editTab;
+        let tabContent = '';
+        if (tab === 0) {
+          tabContent = `
+            <div class="text-xs font-bold text-[#6e533e]">點選句塊切換「🗑️ 應刪除細節」或「✅ 保留重點（可設 +1 或 +2 分）」：</div>
+            <div class="space-y-2">
+              ${gc.paragraphs.map((para, pIdx) => `
+                <div class="p-3 rounded-xl bg-white border-2 border-[#d9c3a3] space-y-1.5">
+                  <div class="text-xs font-black text-[#6e533e]">第 ${pIdx + 1} 段</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${para.map((seg, sIdx) => `
+                      <div class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border-2 text-xs font-black ${seg.isDelete ? 'bg-[#fee2e2] border-[#ef4444] text-[#991b1b] line-through' : 'bg-[#dcfce7] border-[#22c55e] text-[#166534]'}">
+                        <button type="button" onclick="toggleUploadedSegDelete(${pIdx}, ${sIdx})" class="text-left">
+                          ${seg.isDelete ? '🗑️ ' : '✅ '}${seg.text}
+                        </button>
+                        ${!seg.isDelete ? `
+                          <button type="button" onclick="setUploadedSegPoints(${pIdx}, ${sIdx}, ${seg.keepPoints === 2 ? 1 : 2})"
+                            class="ml-1 px-1.5 py-0.5 rounded bg-white border border-[#3d2817] text-[10px] text-[#854d0e] no-underline">
+                            +${seg.keepPoints || 1}分
+                          </button>
+                        ` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else if (tab === 1) {
+          tabContent = `
+            <div class="space-y-2.5">
+              ${gc.step2Questions.map((q, qIdx) => `
+                <div class="p-3 rounded-xl bg-white border-2 border-[#e58b23] space-y-2">
+                  <div class="text-xs font-black text-[#3d2817]">${q.prompt}</div>
+                  ${q.options.map((opt, oIdx) => `
+                    <div class="flex items-center gap-2">
+                      <button type="button" onclick="setUploadedStep2Ans(${qIdx}, ${oIdx})"
+                        class="pixel-btn px-2.5 py-1 text-xs min-h-[32px] ${q.answer === oIdx ? 'bg-[#4d9a3e] text-white' : 'bg-[#fffaf0] text-[#3d2817]'}">
+                        ${q.answer === oIdx ? '✅ 正解' : `選項${oIdx + 1}`}
+                      </button>
+                      <input type="text" value="${opt.replace(/"/g, '&quot;')}" oninput="updateUploadedStep2Opt(${qIdx}, ${oIdx}, this.value)"
+                        class="flex-1 px-3 py-1 rounded-lg border-2 border-[#3d2817] text-xs font-black">
+                    </div>
+                  `).join('')}
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else if (tab === 2) {
+          tabContent = `
+            <div class="space-y-2">
+              ${gc.step3Order.map((txt, idx) => `
+                <div class="flex items-center gap-2 p-2.5 rounded-xl bg-white border-2 border-[#4d9a3e]">
+                  <span class="w-6 h-6 rounded-full bg-[#3d2817] text-[#ffe7b3] text-xs font-black flex items-center justify-center shrink-0">${idx + 1}</span>
+                  <input type="text" value="${txt.replace(/"/g, '&quot;')}" oninput="updateUploadedStep3Text(${idx}, this.value)"
+                    class="flex-1 px-3 py-1 rounded-lg border-2 border-[#3d2817] text-xs font-black">
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else {
+          tabContent = `
+            <div class="space-y-2.5 bg-white p-3 rounded-xl border-2 border-[#3982c7]">
+              <div class="text-xs font-black text-[#1f5c94]">🌱 引導選句正解：</div>
+              ${gc.step4.scaffoldSteps.map((st, sIdx) => `
+                <input type="text" value="${st.options[st.answer].replace(/"/g, '&quot;')}" oninput="updateUploadedStep4Scaffold(${sIdx}, this.value)"
+                  class="w-full px-3 py-1.5 rounded-lg border-2 border-[#3d2817] text-xs font-black">
+              `).join('')}
+              <div class="text-xs font-black text-[#1f5c94] pt-1">🔑 自由修飾必備關鍵詞（頓號分隔）：</div>
+              <input type="text" value="${gc.step4.requiredKeywords.join('、')}" oninput="updateUploadedStep4Keywords(this.value)"
+                class="w-full px-3 py-1.5 rounded-lg border-2 border-[#3d2817] text-xs font-bold">
+              <div class="text-xs font-black text-[#2f6e24] pt-1">📖 參考範例摘要：</div>
+              <textarea rows="2" oninput="updateUploadedStep4Summary(this.value)"
+                class="w-full p-2 rounded-lg border-2 border-[#3d2817] text-xs font-bold">${gc.step4.modelSummary}</textarea>
+            </div>
+          `;
+        }
+
+        previewEditorHTML = `
+          <div class="bg-[#e8f6e5] border-3 border-[#4d9a3e] rounded-2xl p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-black text-[#2f6e24]">✨ 已自動生成四步驟選項及答案（可直接點選或打字微調）：</span>
+              <div class="flex flex-wrap gap-1">
+                <button type="button" onclick="switchTeacherUploadEditTab(0)" class="pixel-btn px-2.5 py-1 text-xs min-h-[32px] ${tab === 0 ? 'bg-[#c83e3b] text-white' : 'bg-white text-[#3d2817]'}">1.大掃除</button>
+                <button type="button" onclick="switchTeacherUploadEditTab(1)" class="pixel-btn px-2.5 py-1 text-xs min-h-[32px] ${tab === 1 ? 'bg-[#e58b23] text-white' : 'bg-white text-[#3d2817]'}">2.歸納線索</button>
+                <button type="button" onclick="switchTeacherUploadEditTab(2)" class="pixel-btn px-2.5 py-1 text-xs min-h-[32px] ${tab === 2 ? 'bg-[#4d9a3e] text-white' : 'bg-white text-[#3d2817]'}">3.拼出主題句</button>
+                <button type="button" onclick="switchTeacherUploadEditTab(3)" class="pixel-btn px-2.5 py-1 text-xs min-h-[32px] ${tab === 3 ? 'bg-[#3982c7] text-white' : 'bg-white text-[#3d2817]'}">4.修飾主題句</button>
+              </div>
+            </div>
+            ${tabContent}
+          </div>
+        `;
+      }
+
+      body.innerHTML = `
+        ${existingListHTML}
+
+        <div class="bg-[#f6ebd4] border-2 border-[#3d2817] rounded-2xl p-3.5 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="tu-title-input" class="block text-xs font-black text-[#3d2817] mb-1">📌 案件標題（課文名稱）：</label>
+              <input id="tu-title-input" type="text" value="${teacherUploadDraft.title.replace(/"/g, '&quot;')}"
+                oninput="teacherUploadDraft.title = this.value"
+                placeholder="例如：《小蝌蚪找媽媽》第一段"
+                class="w-full px-3 py-1.5 rounded-xl border-2 border-[#3d2817] bg-white text-xs sm:text-sm font-black">
+            </div>
+            <div>
+              <label for="tu-brief-input" class="block text-xs font-black text-[#3d2817] mb-1">📝 案件簡介（選填）：</label>
+              <input id="tu-brief-input" type="text" value="${teacherUploadDraft.brief.replace(/"/g, '&quot;')}"
+                oninput="teacherUploadDraft.brief = this.value"
+                placeholder="留空則自動擷取課文前段作為簡介"
+                class="w-full px-3 py-1.5 rounded-xl border-2 border-[#3d2817] bg-white text-xs sm:text-sm font-bold">
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="tu-rawtext-input" class="text-xs font-black text-[#3d2817]">📄 貼上課文文本（可用換行分段）或上傳 Word / PDF / TXT 檔：</label>
+              <label class="pixel-btn bg-[#3982c7] hover:bg-[#2c6ba6] text-white px-3 py-1 text-xs min-h-[34px] cursor-pointer">
+                <span>📂 上傳 Word / PDF / TXT</span>
+                <input type="file" accept=".docx,.pdf,.txt,.text,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onchange="handleTeacherTextFileUpload(event)" class="hidden">
+              </label>
+            </div>
+            <div id="tu-upload-status" class="hidden text-xs font-black text-[#1f5c94] bg-[#e6f2fc] border border-[#3982c7] rounded-lg px-2.5 py-1"></div>
+            <textarea id="tu-rawtext-input" rows="4"
+              oninput="teacherUploadDraft.rawText = this.value"
+              placeholder="請在此直接貼上文章內容，或點擊右上方按鈕上傳 Word（.docx）、PDF（.pdf）或純文字檔..."
+              class="w-full p-3 rounded-xl border-2 border-[#3d2817] bg-white text-xs sm:text-sm font-bold leading-relaxed">${teacherUploadDraft.rawText}</textarea>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="button" onclick="runAutoGenerateTeacherCase()" class="pixel-btn bg-[#e58b23] hover:bg-[#cc7819] text-white px-4 py-2 text-xs sm:text-sm min-h-[40px]">
+              <span>✨ 自動偵測生成四步驟選項及答案</span>
+            </button>
+          </div>
+        </div>
+
+        ${previewEditorHTML}
+      `;
     }
 
     window.addEventListener('keydown', (e) => {
