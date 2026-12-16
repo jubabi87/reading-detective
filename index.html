@@ -1478,7 +1478,7 @@
             </button>
             <button onclick="copyTextReport()" class="pixel-btn bg-[#8e5cc7] hover:bg-[#7748ad] text-white px-3 py-2 text-xs sm:text-sm min-h-[42px]">
               <span>📋</span>
-              <span id="copy-report-label">複製文字戰報</span>
+              <span id="copy-report-label">複製完整主題句</span>
             </button>
             <button onclick="goNextCase()" id="btn-next-case" class="pixel-btn bg-[#4d9a3e] hover:bg-[#3d7e31] text-white px-3 py-2 text-xs sm:text-sm min-h-[42px]">
               <span>➡️ 下一個案件</span>
@@ -7419,13 +7419,7 @@
       if (!c) return;
       const prog = state.cases[c.id];
       AudioEngine.playClick();
-      const report = [
-        `🔎【閱讀小偵探：摘要破案戰報】`,
-        `🕵️ 主辦偵探：${getCertificateDetectiveName()}`,
-        `📁 破案關卡：${c.code} ${c.title}`,
-        `⭐ 我的摘要主題句：${prog.solvedSummary || c.step4.modelSummary}`,
-        `📝 自我檢核：${prog.selfEval || '已完成破案'}`
-      ].join('\n');
+      const report = (prog.solvedSummary || c.step4.modelSummary || '').trim();
 
       const ta = document.createElement('textarea');
       ta.value = report;
@@ -7438,8 +7432,8 @@
 
       const label = document.getElementById('copy-report-label');
       if (label) {
-        label.textContent = '已複製戰報 ✅';
-        setTimeout(() => { label.textContent = '複製文字戰報'; }, 2200);
+        label.textContent = '已複製完整主題句 ✅';
+        setTimeout(() => { label.textContent = '複製完整主題句'; }, 2200);
       }
     }
 
