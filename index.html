@@ -55,8 +55,8 @@
     }
 
     body.font-normal { --udl-font-size: 1.02rem; --udl-line-height: 1.9; }
-    body.font-large  { --udl-font-size: 1.2rem;  --udl-line-height: 2.1; }
-    body.font-xlarge { --udl-font-size: 1.42rem; --udl-line-height: 2.25; }
+    body.font-large  { --udl-font-size: 1.18rem; --udl-line-height: 2.05; }
+    body.font-xlarge { --udl-font-size: 1.32rem; --udl-line-height: 2.2; }
 
     /* 平板橫向與電腦視窗鎖定滿版，消除右側外層捲軸；平板直立則使用自然直立版面 */
     @media (min-width: 768px) and (orientation: landscape) {
@@ -4129,12 +4129,19 @@
     }
 
     function applyFontSize(sizeKey) {
+      const validKey = ['normal', 'large', 'xlarge'].includes(sizeKey) ? sizeKey : 'large';
+      const rootPxMap = {
+        normal: '14.5px',
+        large: '16px',
+        xlarge: '18.5px'
+      };
+      document.documentElement.style.fontSize = rootPxMap[validKey];
       document.body.classList.remove('font-normal', 'font-large', 'font-xlarge');
-      document.body.classList.add(`font-${sizeKey}`);
+      document.body.classList.add(`font-${validKey}`);
       ['normal', 'large', 'xlarge'].forEach(k => {
         const btn = document.getElementById(`btn-font-${k}`);
         if (!btn) return;
-        const active = k === sizeKey;
+        const active = k === validKey;
         btn.className = `px-2.5 py-1.5 rounded-lg font-black transition min-w-[36px] ${k === 'xlarge' ? 'text-base min-w-[40px]' : k === 'large' ? 'text-sm' : 'text-xs'} ${active ? 'bg-[#e58b23] text-[#2a1608]' : 'text-[#e5cfb2] hover:text-white'}`;
       });
     }
@@ -4523,17 +4530,6 @@
       NaturalTTS.pitch = s.ttsPitch || 1.03;
       NaturalTTS.selectedVoiceURI = s.voiceURI || 'brand:siri-yushu';
       updateToolbarUI();
-    }
-
-    function applyFontSize(sizeKey) {
-      document.body.classList.remove('font-normal', 'font-large', 'font-xlarge');
-      document.body.classList.add(`font-${sizeKey}`);
-      ['normal', 'large', 'xlarge'].forEach(k => {
-        const btn = document.getElementById(`btn-font-${k}`);
-        if (!btn) return;
-        const active = k === sizeKey;
-        btn.className = `px-2.5 py-1.5 rounded-lg font-black transition min-w-[36px] ${k === 'xlarge' ? 'text-base min-w-[40px]' : k === 'large' ? 'text-sm' : 'text-xs'} ${active ? 'bg-[#e58b23] text-[#2a1608]' : 'text-[#e5cfb2] hover:text-white'}`;
-      });
     }
 
     function openSaveCodeModal() {
