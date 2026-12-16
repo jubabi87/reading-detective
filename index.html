@@ -3803,6 +3803,7 @@
                 migrated.profiles = [normalizeProfile({ ...oldParsed, id: 'stu_1' })];
                 migrated.activeProfileId = 'stu_1';
                 store = migrated;
+                applySharedTeacherConfigFromURL();
                 bindActiveProfile();
                 saveState();
                 applyGlobalSettings();
@@ -3823,18 +3824,93 @@
             profiles,
             settings: { ...def.settings, ...(parsed.settings || {}), autoTTS: false }
           };
+          applySharedTeacherConfigFromURL();
           applyCustomAnswersToCases();
           store.profiles.forEach(p => {
             CASES.forEach(c => {
               if (!p.cases[c.id]) p.cases[c.id] = createEmptyCaseProgress();
             });
           });
+        } else {
+          applySharedTeacherConfigFromURL();
+          applyCustomAnswersToCases();
         }
       } catch (e) {
         store = createDefaultGlobalStore();
+        applySharedTeacherConfigFromURL();
+        applyCustomAnswersToCases();
       }
       bindActiveProfile();
       applyGlobalSettings();
+    }
+
+    function encodeTeacherConfigPayload() {
+      const customAnswers = store?.settings?.customAnswers || {};
+      const uploadedCases = Array.isArray(store?.settings?.uploadedCases) ? store.settings.uploadedCases : [];
+      const hasCustom = Object.keys(customAnswers).length > 0;
+      const hasUploaded = uploadedCases.length > 0;
+      if (!hasCustom && !hasUploaded) return '';
+
+      const payload = {
+        v: 1,
+        ca: customAnswers,
+        uc: uploadedCases
+      };
+      const jsonStr = JSON.stringify(payload);
+      const b64 = btoa(unescape(encodeURIComponent(jsonStr)))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+      return b64;
+    }
+
+    function decodeTeacherConfigPayload(encodedStr) {
+      let b64 = String(encodedStr || '').trim().replace(/-/g, '+').replace(/_/g, '/');
+      if (!b64) return null;
+      while (b64.length % 4) b64 += '=';
+      const jsonStr = decodeURIComponent(escape(atob(b64)));
+      const parsed = JSON.parse(jsonStr);
+      if (!parsed || typeof parsed !== 'object') return null;
+      return {
+        ca: (parsed.ca && typeof parsed.ca === 'object') ? parsed.ca : {},
+        uc: Array.isArray(parsed.uc) ? parsed.uc : []
+      };
+    }
+
+    function applySharedTeacherConfigFromURL() {
+      try {
+        let cfgToken = '';
+        const hashStr = (window.location.hash || '').replace(/^#/, '');
+        if (hashStr) {
+          const hashParams = new URLSearchParams(hashStr);
+          cfgToken = hashParams.get('cfg') || '';
+        }
+        if (!cfgToken && window.location.search) {
+          const searchParams = new URLSearchParams(window.location.search);
+          cfgToken = searchParams.get('cfg') || '';
+        }
+        if (!cfgToken) return false;
+
+        const decoded = decodeTeacherConfigPayload(cfgToken);
+        if (!decoded) return false;
+
+        if (!store.settings) store.settings = createDefaultGlobalStore().settings;
+        store.settings.customAnswers = decoded.ca;
+        store.settings.uploadedCases = decoded.uc;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function buildShareURLWithTeacherConfig(baseUrlInput) {
+      const fallbackBase = `${window.location.origin}${window.location.pathname}${window.location.search || ''}`;
+      let rawBase = (baseUrlInput || '').trim() || fallbackBase;
+      rawBase = rawBase.split('#')[0];
+
+      const cfgToken = encodeTeacherConfigPayload();
+      if (!cfgToken) return rawBase;
+      return `${rawBase}#cfg=${cfgToken}`;
     }
 
     function saveState() {
@@ -7253,8 +7329,9 @@
       AudioEngine.playClick();
       updateToolbarUI();
       const input = document.getElementById('share-url-input');
-      if (input && !input.value) {
-        input.value = window.location.href;
+      if (input) {
+        const currentCleanBase = (input.value || `${window.location.origin}${window.location.pathname}${window.location.search || ''}`).split('#')[0];
+        input.value = buildShareURLWithTeacherConfig(currentCleanBase);
       }
       const isLocal = /^(file:|blob:|about:)|localhost|127\.0\.0\.1/.test(input.value);
       document.getElementById('local-url-tip').classList.toggle('hidden', !isLocal);
@@ -7271,14 +7348,14 @@
       const box = document.getElementById('qrcode-box');
       if (!box || typeof QRCode === 'undefined') return;
       box.innerHTML = '';
-      const cleanUrl = (urlText || window.location.href).trim();
+      const cleanUrl = (urlText || buildShareURLWithTeacherConfig()).trim();
       new QRCode(box, {
         text: cleanUrl,
         width: 172,
         height: 172,
         colorDark: '#3d2817',
         colorLight: '#ffffff',
-        correctLevel: QRCode.CorrectLevel.M
+        correctLevel: QRCode.CorrectLevel.L
       });
     }
 
@@ -7297,7 +7374,7 @@
 
     function openQRFullscreen() {
       AudioEngine.playClick();
-      const url = (document.getElementById('share-url-input')?.value || window.location.href).trim();
+      const url = (document.getElementById('share-url-input')?.value || buildShareURLWithTeacherConfig()).trim();
       const box = document.getElementById('qrcode-fullscreen-box');
       const urlLabel = document.getElementById('qr-fullscreen-url');
       if (box && typeof QRCode !== 'undefined') {
@@ -7308,7 +7385,7 @@
           height: 280,
           colorDark: '#3d2817',
           colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
+          correctLevel: QRCode.CorrectLevel.L
         });
       }
       if (urlLabel) urlLabel.textContent = url;
@@ -8645,19 +8722,19 @@
       }, 120);
     }
 
-    function handleOrientationRotated() {
-      lastKnownWidth = 0;
-      lastKnownHeight = 0;
-      baseViewportHeight = window.innerHeight || 768;
-      syncOrientationLayout();
-      setTimeout(syncViewportForKeyboard, 120);
-    }
-
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', syncViewportForKeyboard);
-    }
-    window.addEventListener('resize', syncViewportForKeyboard);
-    window.addEventListener('orientationchange', handleOrientationRotated);
+    window.addEventListener('hashchange', () => {
+      if (applySharedTeacherConfigFromURL()) {
+        applyCustomAnswersToCases();
+        store.profiles.forEach(p => {
+          CASES.forEach(c => {
+            if (!p.cases[c.id]) p.cases[c.id] = createEmptyCaseProgress();
+          });
+        });
+        saveState();
+        if (currentView === 'lobby') renderLobby();
+        else if (currentView === 'case') renderCaseView();
+      }
+    });
 
     /* -----------------------------------------
        20. 應用程式啟動初始化
