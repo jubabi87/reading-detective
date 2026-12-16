@@ -826,9 +826,11 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 1.18em;
-      height: 1.18em;
-      vertical-align: -0.18em;
+      width: 1.22em;
+      height: 1.22em;
+      vertical-align: middle;
+      position: relative;
+      top: -0.07em;
       margin: 0 0.08em;
       border-radius: 50%;
       background: radial-gradient(circle at 32% 30%, #fff3bf 0%, #ffd43b 48%, #f59f00 100%);
@@ -840,6 +842,7 @@
       line-height: 1;
       font-style: normal;
       user-select: none;
+      flex-shrink: 0;
     }
   </style>
 </head>
@@ -8998,6 +9001,12 @@
             frag.appendChild(temp.firstChild);
           }
         });
+        const parentEl = node.parentElement;
+        if (parentEl && parentEl.childNodes.length === 1 && parentEl.tagName === 'SPAN') {
+          parentEl.style.display = 'inline-flex';
+          parentEl.style.alignItems = 'center';
+          parentEl.style.justifyContent = 'center';
+        }
         node.parentNode?.replaceChild(frag, node);
       });
     }
