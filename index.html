@@ -1617,6 +1617,10 @@
               <span>📋</span>
               <span id="copy-link-label">複製遊戲連結</span>
             </button>
+            <button onclick="manualRefreshTeacherQRCode()" class="pixel-btn bg-[#4d9a3e] hover:bg-[#3f8232] text-white px-4 py-2 text-xs sm:text-sm">
+              <span>🔄</span>
+              <span id="refresh-qr-label">更新 QR 碼</span>
+            </button>
             <button onclick="openQRFullscreen()" class="pixel-btn bg-[#e58b23] hover:bg-[#cc7819] text-white px-4 py-2 text-xs sm:text-sm">
               <span>🖥️</span>
               <span>全螢幕放大投影</span>
@@ -3735,20 +3739,17 @@
 
       // 相容舊版單一 equippedAccessory 轉為多部位 equippedSlots
       let slots = p?.equippedSlots && typeof p.equippedSlots === 'object' ? { ...p.equippedSlots } : {};
-      if (p?.equippedAccessory && p.equippedAccessory !== 'none') {
+      if (!Object.keys(slots).length && p?.equippedAccessory) {
         const legacyAcc = SVG_ASSETS.accessories.find(a => a.id === p.equippedAccessory);
-        if (legacyAcc && !slots[legacyAcc.slot]) {
-          slots[legacyAcc.slot] = legacyAcc.id;
-        }
+        if (legacyAcc) slots[legacyAcc.slot] = legacyAcc.id;
       }
 
       return {
         ...base,
         ...p,
-        avatarId: ownedChars.includes(p?.avatarId) ? p.avatarId : 'archie',
         equippedSlots: slots,
         ownedCharacters: ownedChars,
-        ownedAccessories: Array.isArray(p?.ownedAccessories) ? p.ownedAccessories.filter(x => x !== 'none') : [],
+        ownedAccessories: Array.isArray(p?.ownedAccessories) ? p.ownedAccessories : [],
         rewardedBadges: Array.isArray(p?.rewardedBadges) ? p.rewardedBadges : [],
         reviewQuizDone: Array.isArray(p?.reviewQuizDone) ? p.reviewQuizDone : [],
         badges: Array.isArray(p?.badges) ? p.badges : [],
@@ -3760,12 +3761,44 @@
       ensureDemoProfileInStore();
       let found = store.profiles.find(p => p.id === store.activeProfileId);
       if (!found) {
-        found = store.profiles.find(p => p.id !== DEMO_PROFILE_ID) || store.profiles[0] || createEmptyStudentProfile('stu_1', '');
-        if (!store.profiles.length) store.profiles.push(found);
+        found = store.profiles.find(p => p.id !== DEMO_PROFILE_ID) || store.profiles[0];
         store.activeProfileId = found.id;
       }
       state = found;
       syncBadgeCoins();
+    }
+
+    function loadState() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const lk of LEGACY_KEYS) {
+            const legacyRaw = localStorage.getItem(lk);
+            if (legacyRaw) { raw = legacyRaw; break; }
+          }
+        }
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length) {
+            store = {
+              activeProfileId: parsed.activeProfileId || parsed.profiles[0].id,
+              profiles: parsed.profiles.map(normalizeProfile),
+              settings: { ...createDefaultGlobalStore().settings, ...(parsed.settings || {}) }
+            };
+          }
+        }
+      } catch (e) {}
+
+      applySharedTeacherConfigFromURL();
+      applyCustomAnswersToCases();
+      store.profiles.forEach(p => {
+        CASES.forEach(c => {
+          if (!p.cases[c.id]) p.cases[c.id] = createEmptyCaseProgress();
+        });
+      });
+      bindActiveProfile();
+      applyGlobalSettings();
+      saveState();
     }
 
     function isDemoAccountActive() {
@@ -3773,14 +3806,14 @@
     }
 
     function getDisplayDetectiveTitle() {
-      if (isDemoAccountActive()) return '示範';
-      const n = (state.detectiveName || '').trim();
-      if (!n || n === '小偵探') return '小偵探';
-      return n.endsWith('偵探') ? n : `${n}偵探`;
+      if (isDemoAccountActive()) return '示範老師';
+      const n = (state?.detectiveName || '').trim();
+      return n ? `${n}偵探` : '小偵探';
     }
 
     function getCertificateDetectiveName() {
-      const n = (state.detectiveName || '').trim();
+      if (isDemoAccountActive()) return '示範老師';
+      const n = (state?.detectiveName || '').trim();
       return n || '小偵探';
     }
 
@@ -3788,60 +3821,59 @@
       return CASES.find(c => c.id === activeCaseId) || null;
     }
 
-    function loadState() {
-      try {
-        let raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          for (const k of LEGACY_KEYS) {
-            const oldRaw = localStorage.getItem(k);
-            if (oldRaw) {
-              const oldParsed = JSON.parse(oldRaw);
-              if (oldParsed && Array.isArray(oldParsed.profiles)) {
-                raw = oldRaw;
-              } else if (oldParsed && oldParsed.cases) {
-                const migrated = createDefaultGlobalStore();
-                migrated.profiles = [normalizeProfile({ ...oldParsed, id: 'stu_1' })];
-                migrated.activeProfileId = 'stu_1';
-                store = migrated;
-                applySharedTeacherConfigFromURL();
-                bindActiveProfile();
-                saveState();
-                applyGlobalSettings();
-                return;
-              }
-              break;
-            }
+    function compressCharMarksRLE(marksObj) {
+      if (!marksObj || typeof marksObj !== 'object') return null;
+      const byPara = {};
+      Object.keys(marksObj).forEach(k => {
+        const parts = k.split('_');
+        if (parts.length !== 2) return;
+        const pIdx = Number(parts[0]);
+        const cIdx = Number(parts[1]);
+        if (Number.isNaN(pIdx) || Number.isNaN(cIdx)) return;
+        if (!byPara[pIdx]) byPara[pIdx] = [];
+        byPara[pIdx][cIdx] = marksObj[k];
+      });
+      const stateToCode = { neutral: 'n', delete: 'd', keep1: 'a', keep2: 'b' };
+      const paraKeys = Object.keys(byPara).map(Number).sort((a, b) => a - b);
+      if (!paraKeys.length) return '';
+      return paraKeys.map(pIdx => {
+        const arr = byPara[pIdx];
+        let rle = '';
+        let i = 0;
+        while (i < arr.length) {
+          const code = stateToCode[arr[i]] || 'n';
+          let count = 1;
+          while (i + count < arr.length && (stateToCode[arr[i + count]] || 'n') === code) {
+            count++;
+          }
+          rle += `${code}${count}`;
+          i += count;
+        }
+        return `${pIdx}:${rle}`;
+      }).join(';');
+    }
+
+    function decompressCharMarksRLE(rleStr) {
+      if (!rleStr || typeof rleStr !== 'string') return null;
+      const codeToState = { n: 'neutral', d: 'delete', a: 'keep1', b: 'keep2' };
+      const marks = {};
+      rleStr.split(';').forEach(part => {
+        const colonIdx = part.indexOf(':');
+        if (colonIdx === -1) return;
+        const pIdx = Number(part.slice(0, colonIdx));
+        const seq = part.slice(colonIdx + 1);
+        let cIdx = 0;
+        const re = /([ndab])(\d+)/g;
+        let m;
+        while ((m = re.exec(seq)) !== null) {
+          const st = codeToState[m[1]] || 'neutral';
+          const cnt = Number(m[2]) || 0;
+          for (let k = 0; k < cnt; k++) {
+            marks[`${pIdx}_${cIdx++}`] = st;
           }
         }
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          const def = createDefaultGlobalStore();
-          const profiles = Array.isArray(parsed.profiles) && parsed.profiles.length
-            ? parsed.profiles.map(normalizeProfile)
-            : def.profiles;
-          store = {
-            activeProfileId: parsed.activeProfileId || profiles[0].id,
-            profiles,
-            settings: { ...def.settings, ...(parsed.settings || {}), autoTTS: false }
-          };
-          applySharedTeacherConfigFromURL();
-          applyCustomAnswersToCases();
-          store.profiles.forEach(p => {
-            CASES.forEach(c => {
-              if (!p.cases[c.id]) p.cases[c.id] = createEmptyCaseProgress();
-            });
-          });
-        } else {
-          applySharedTeacherConfigFromURL();
-          applyCustomAnswersToCases();
-        }
-      } catch (e) {
-        store = createDefaultGlobalStore();
-        applySharedTeacherConfigFromURL();
-        applyCustomAnswersToCases();
-      }
-      bindActiveProfile();
-      applyGlobalSettings();
+      });
+      return marks;
     }
 
     function encodeTeacherConfigPayload() {
@@ -3851,9 +3883,36 @@
       const hasUploaded = uploadedCases.length > 0;
       if (!hasCustom && !hasUploaded) return '';
 
+      // 精簡壓縮各案自訂答案（將 step1CharMarks 轉為極短 RLE 字串，確保 QR 碼可完整容納）
+      const compactCA = {};
+      Object.keys(customAnswers).forEach(cid => {
+        const ov = customAnswers[cid];
+        if (!ov) return;
+        const item = {};
+        if (ov.step1CharMarks && typeof ov.step1CharMarks === 'object') {
+          item.rle = compressCharMarksRLE(ov.step1CharMarks);
+        } else if (Array.isArray(ov.step1DeleteRules) || Array.isArray(ov.step1KeepRules)) {
+          if (ov.step1DeleteRules) item.dr = ov.step1DeleteRules;
+          if (ov.step1KeepRules) item.kr = ov.step1KeepRules;
+        }
+        if (Array.isArray(ov.step2Answers) && ov.step2Answers.length) item.s2a = ov.step2Answers;
+        if (Array.isArray(ov.step2CustomOptions) && ov.step2CustomOptions.length) item.s2o = ov.step2CustomOptions;
+        else if (Array.isArray(ov.step2CustomTexts) && ov.step2CustomTexts.length) item.s2t = ov.step2CustomTexts;
+        if (Array.isArray(ov.step3Order) && ov.step3Order.length) item.s3 = ov.step3Order;
+        if (ov.step4) {
+          const s4 = {};
+          if (Array.isArray(ov.step4.scaffoldAnswers) && ov.step4.scaffoldAnswers.length) s4.sa = ov.step4.scaffoldAnswers;
+          if (Array.isArray(ov.step4.scaffoldCustomTexts) && ov.step4.scaffoldCustomTexts.length) s4.st = ov.step4.scaffoldCustomTexts;
+          if (ov.step4.modelSummary) s4.ms = ov.step4.modelSummary;
+          if (Array.isArray(ov.step4.requiredKeywords) && ov.step4.requiredKeywords.length) s4.kw = ov.step4.requiredKeywords;
+          if (Object.keys(s4).length) item.s4 = s4;
+        }
+        if (Object.keys(item).length) compactCA[cid] = item;
+      });
+
       const payload = {
-        v: 1,
-        ca: customAnswers,
+        v: 2,
+        ca: compactCA,
         uc: uploadedCases
       };
       const jsonStr = JSON.stringify(payload);
@@ -3871,8 +3930,35 @@
       const jsonStr = decodeURIComponent(escape(atob(b64)));
       const parsed = JSON.parse(jsonStr);
       if (!parsed || typeof parsed !== 'object') return null;
+
+      const rawCA = (parsed.ca && typeof parsed.ca === 'object') ? parsed.ca : {};
+      const expandedCA = {};
+      Object.keys(rawCA).forEach(cid => {
+        const item = rawCA[cid];
+        if (!item) return;
+        if (parsed.v === 2) {
+          expandedCA[cid] = {
+            step1CharMarks: item.rle ? decompressCharMarksRLE(item.rle) : null,
+            step1DeleteRules: item.dr || null,
+            step1KeepRules: item.kr || null,
+            step2Answers: item.s2a || [],
+            step2CustomOptions: item.s2o || [],
+            step2CustomTexts: item.s2t || [],
+            step3Order: item.s3 || null,
+            step4: {
+              scaffoldAnswers: item.s4?.sa || [],
+              scaffoldCustomTexts: item.s4?.st || [],
+              modelSummary: item.s4?.ms || '',
+              requiredKeywords: item.s4?.kw || null
+            }
+          };
+        } else {
+          expandedCA[cid] = item;
+        }
+      });
+
       return {
-        ca: (parsed.ca && typeof parsed.ca === 'object') ? parsed.ca : {},
+        ca: expandedCA,
         uc: Array.isArray(parsed.uc) ? parsed.uc : []
       };
     }
@@ -7369,8 +7455,7 @@
       }
 
       try {
-        // qrcodejs 在字串過長（約 > 1800 字元）時內部矩陣會拋出 overflow 錯誤導致空白
-        if (candidate.length > 1800) {
+        if (candidate.length > 2600) {
           throw new Error('URL_TOO_LONG_FOR_QR');
         }
         new QRCode(targetBox, {
@@ -7406,6 +7491,44 @@
     function regenerateQRCode(urlText) {
       const box = document.getElementById('qrcode-box');
       renderSafeQRCode(box, urlText, 172);
+    }
+
+    function syncTeacherShareURLAndQR(showFeedback = false) {
+      const input = document.getElementById('share-url-input');
+      const baseFallback = getDefaultCleanShareBaseURL();
+      let cleanBase = (input?.value || '').trim().split('#')[0];
+      if (!cleanBase || cleanBase.startsWith('#')) {
+        cleanBase = baseFallback;
+      }
+      const fullShareUrl = buildShareURLWithTeacherConfig(cleanBase);
+      if (input) {
+        input.value = fullShareUrl;
+      }
+      const isLocal = /^(file:|blob:|about:)|localhost|127\.0\.0\.1/.test(fullShareUrl) || !/^https?:\/\//i.test(fullShareUrl);
+      const localTipEl = document.getElementById('local-url-tip');
+      if (localTipEl) {
+        if (isLocal) {
+          localTipEl.textContent = '💡 偵測到目前為本機或預覽網址，請將此 HTML 檔部署到 Netlify Drop / GitHub Pages / 學校空間後貼上網址，QR 碼就會即時更新！';
+          localTipEl.classList.remove('hidden');
+        } else {
+          localTipEl.classList.add('hidden');
+        }
+      }
+      regenerateQRCode(fullShareUrl);
+      if (showFeedback) {
+        const label = document.getElementById('refresh-qr-label');
+        if (label) {
+          label.textContent = '已更新 QR 碼 ✅';
+          setTimeout(() => { label.textContent = '更新 QR 碼'; }, 2000);
+        }
+      }
+    }
+
+    function manualRefreshTeacherQRCode() {
+      AudioEngine.playClue();
+      applyCustomAnswersToCases();
+      saveState();
+      syncTeacherShareURLAndQR(true);
     }
 
     function copyShareLink() {
@@ -7577,6 +7700,7 @@
       AudioEngine.playStepComplete();
       applyCustomAnswersToCases();
       saveState();
+      syncTeacherShareURLAndQR(false);
       delete step2OrderCache[customAnsCaseId];
       delete step4ScaffoldOrderCache[customAnsCaseId];
       step3PoolItems = [];
@@ -8347,6 +8471,7 @@
         if (!p.cases[gc.id]) p.cases[gc.id] = createEmptyCaseProgress();
       });
       saveState();
+      syncTeacherShareURLAndQR(false);
 
       AudioEngine.playCaseSolved();
       closeTeacherUploadModal();
@@ -8357,25 +8482,39 @@
     }
 
     function deleteUploadedTeacherCase(caseId) {
-      openConfirmModal({
-        icon: '🗑️',
-        title: '刪除此自訂上傳案件？',
-        desc: '刪除後此案件會從案件檔案室移除，確定要刪除嗎？',
-        okText: '確定刪除',
-        onConfirm: () => {
-          if (Array.isArray(store.settings.uploadedCases)) {
-            store.settings.uploadedCases = store.settings.uploadedCases.filter(c => c.id !== caseId);
-          }
-          if (store.settings.customAnswers && store.settings.customAnswers[caseId]) {
-            delete store.settings.customAnswers[caseId];
-          }
-          applyCustomAnswersToCases();
-          saveState();
-          renderTeacherUploadModal();
-          if (currentView === 'lobby') renderLobby();
-        }
-      });
+      AudioEngine.playSweep();
+      if (Array.isArray(store.settings?.uploadedCases)) {
+        store.settings.uploadedCases = store.settings.uploadedCases.filter(c => c.id !== caseId);
+      }
+      if (store.settings?.customAnswers?.[caseId]) {
+        delete store.settings.customAnswers[caseId];
+      }
+      applyCustomAnswersToCases();
+      saveState();
+      syncTeacherShareURLAndQR(false);
+      renderTeacherUploadModal();
+      if (currentView === 'lobby') renderLobby();
     }
+
+    function syncSharedConfigOnResume() {
+      if (applySharedTeacherConfigFromURL()) {
+        applyCustomAnswersToCases();
+        store.profiles.forEach(p => {
+          CASES.forEach(c => {
+            if (!p.cases[c.id]) p.cases[c.id] = createEmptyCaseProgress();
+          });
+        });
+        saveState();
+        if (currentView === 'lobby') renderLobby();
+        else if (currentView === 'case') renderCaseView();
+      }
+    }
+
+    window.addEventListener('hashchange', syncSharedConfigOnResume);
+    window.addEventListener('pageshow', syncSharedConfigOnResume);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') syncSharedConfigOnResume();
+    });
 
     function renderTeacherUploadModal() {
       const body = document.getElementById('teacher-upload-body');
