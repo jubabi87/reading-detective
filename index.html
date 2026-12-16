@@ -3615,6 +3615,9 @@
             if (typeof ov.step4.modelSummary === 'string' && ov.step4.modelSummary.trim()) {
               fresh.step4.modelSummary = ov.step4.modelSummary.trim();
             }
+            if (Array.isArray(ov.step4.keywordChips) && ov.step4.keywordChips.length > 0) {
+              fresh.step4.keywordChips = [...ov.step4.keywordChips];
+            }
             if (Array.isArray(ov.step4.requiredKeywords) && ov.step4.requiredKeywords.length > 0) {
               fresh.step4.requiredKeywords = [...ov.step4.requiredKeywords];
             }
@@ -3930,6 +3933,7 @@
           if (Array.isArray(ov.step4.scaffoldAnswers) && ov.step4.scaffoldAnswers.length) s4.sa = ov.step4.scaffoldAnswers;
           if (Array.isArray(ov.step4.scaffoldCustomTexts) && ov.step4.scaffoldCustomTexts.length) s4.st = ov.step4.scaffoldCustomTexts;
           if (ov.step4.modelSummary) s4.ms = ov.step4.modelSummary;
+          if (Array.isArray(ov.step4.keywordChips) && ov.step4.keywordChips.length) s4.kc = ov.step4.keywordChips;
           if (Array.isArray(ov.step4.requiredKeywords) && ov.step4.requiredKeywords.length) s4.kw = ov.step4.requiredKeywords;
           if (Object.keys(s4).length) item.s4 = s4;
         }
@@ -3988,6 +3992,7 @@
               scaffoldAnswers: item.s4?.sa || [],
               scaffoldCustomTexts: item.s4?.st || [],
               modelSummary: item.s4?.ms || '',
+              keywordChips: item.s4?.kc || null,
               requiredKeywords: item.s4?.kw || null
             }
           };
@@ -7742,6 +7747,7 @@
       syncTeacherShareURLAndQR(false);
       delete step2OrderCache[customAnsCaseId];
       delete step4ScaffoldOrderCache[customAnsCaseId];
+      delete step4ShuffledCache[customAnsCaseId];
       step3PoolItems = [];
       document.getElementById('custom-answer-modal').classList.add('hidden');
       if (currentView === 'case') renderCaseView();
@@ -7772,13 +7778,13 @@
           step2CustomTexts: [],
           step2CustomOptions: [],
           step3Order: null,
-          step4: { scaffoldAnswers: [], scaffoldCustomTexts: [], modelSummary: '', requiredKeywords: null }
+          step4: { scaffoldAnswers: [], scaffoldCustomTexts: [], modelSummary: '', keywordChips: null, requiredKeywords: null }
         };
       }
       if (!store.settings.customAnswers[caseId].step1Points) store.settings.customAnswers[caseId].step1Points = {};
       if (!store.settings.customAnswers[caseId].step2CustomTexts) store.settings.customAnswers[caseId].step2CustomTexts = [];
       if (!store.settings.customAnswers[caseId].step2CustomOptions) store.settings.customAnswers[caseId].step2CustomOptions = [];
-      if (!store.settings.customAnswers[caseId].step4) store.settings.customAnswers[caseId].step4 = { scaffoldAnswers: [], scaffoldCustomTexts: [], modelSummary: '', requiredKeywords: null };
+      if (!store.settings.customAnswers[caseId].step4) store.settings.customAnswers[caseId].step4 = { scaffoldAnswers: [], scaffoldCustomTexts: [], modelSummary: '', keywordChips: null, requiredKeywords: null };
       if (!store.settings.customAnswers[caseId].step4.scaffoldCustomTexts) store.settings.customAnswers[caseId].step4.scaffoldCustomTexts = [];
       return store.settings.customAnswers[caseId];
     }
@@ -7960,8 +7966,8 @@
 
           <div class="bg-[#fffaf0] border-2 border-[#d9c3a3] rounded-2xl p-3.5 space-y-2.5">
             <div>
-              <label class="block text-xs sm:text-sm font-black text-[#1f5c94] mb-1">🔑 自由修飾模式 — 必備關鍵詞（請用頓號「、」分隔）：</label>
-              <input type="text" value="${(s4.requiredKeywords || []).join('、')}" oninput="updateCustomStep4Keywords(this.value)"
+              <label class="block text-xs sm:text-sm font-black text-[#1f5c94] mb-1">🔑 自由修飾模式 — 本案關鍵詞快貼按鍵（請用頓號「、」分隔）：</label>
+              <input type="text" value="${(s4.keywordChips || []).join('、')}" oninput="updateCustomStep4Keywords(this.value)"
                 class="w-full px-3 py-2 rounded-xl border-2 border-[#3d2817] bg-white text-xs sm:text-sm font-bold text-[#3d2817]">
             </div>
             <div>
@@ -8129,9 +8135,10 @@
       if (!c) return;
       const list = rawVal.split(/[、,，\s]+/).map(s => s.trim()).filter(Boolean);
       if (list.length > 0) {
-        c.step4.requiredKeywords = list;
+        c.step4.keywordChips = list;
+        delete step4ShuffledCache[c.id];
         const ov = ensureCaseCustomOverride(c.id);
-        ov.step4.requiredKeywords = list;
+        ov.step4.keywordChips = list;
         saveState();
       }
     }
@@ -8153,6 +8160,7 @@
       if (store.settings.customAnswers && store.settings.customAnswers[customAnsCaseId]) {
         delete store.settings.customAnswers[customAnsCaseId];
       }
+      delete step4ShuffledCache[customAnsCaseId];
       applyCustomAnswersToCases();
       saveState();
       renderCustomAnswerEditor();
