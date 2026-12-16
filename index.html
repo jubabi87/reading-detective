@@ -7325,38 +7325,87 @@
     /* -----------------------------------------
        18. 教師 QR 碼分享、鷹架模式與班級備份
        ----------------------------------------- */
+    function getDefaultCleanShareBaseURL() {
+      const origin = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : '';
+      const pathname = window.location.pathname || '/';
+      const search = window.location.search || '';
+      return `${origin}${pathname}${search}`;
+    }
+
     function openTeacherModal() {
       AudioEngine.playClick();
       updateToolbarUI();
       const input = document.getElementById('share-url-input');
-      if (input) {
-        const currentCleanBase = (input.value || `${window.location.origin}${window.location.pathname}${window.location.search || ''}`).split('#')[0];
-        input.value = buildShareURLWithTeacherConfig(currentCleanBase);
+      const baseFallback = getDefaultCleanShareBaseURL();
+      let cleanBase = (input?.value || '').trim().split('#')[0];
+      if (!cleanBase || cleanBase.startsWith('#')) {
+        cleanBase = baseFallback;
       }
-      const isLocal = /^(file:|blob:|about:)|localhost|127\.0\.0\.1/.test(input.value);
-      document.getElementById('local-url-tip').classList.toggle('hidden', !isLocal);
-      regenerateQRCode(input.value);
-      document.getElementById('teacher-modal').classList.remove('hidden');
+      const fullShareUrl = buildShareURLWithTeacherConfig(cleanBase);
+      if (input) {
+        input.value = fullShareUrl;
+      }
+      const isLocal = /^(file:|blob:|about:)|localhost|127\.0\.0\.1/.test(fullShareUrl) || !/^https?:\/\//i.test(fullShareUrl);
+      const localTipEl = document.getElementById('local-url-tip');
+      if (localTipEl) localTipEl.classList.toggle('hidden', !isLocal);
+      regenerateQRCode(fullShareUrl);
+      document.getElementById('teacher-modal')?.classList.remove('hidden');
     }
 
     function closeTeacherModal() {
       AudioEngine.playClick();
-      document.getElementById('teacher-modal').classList.add('hidden');
+      document.getElementById('teacher-modal')?.classList.add('hidden');
+    }
+
+    function renderSafeQRCode(targetBox, urlText, sizePx) {
+      if (!targetBox) return;
+      targetBox.innerHTML = '';
+      const candidate = (urlText || getDefaultCleanShareBaseURL()).trim();
+      const cleanBaseOnly = candidate.split('#')[0] || getDefaultCleanShareBaseURL();
+
+      if (typeof QRCode === 'undefined') {
+        targetBox.innerHTML = `<div class="text-xs font-black text-[#9e2424] p-3 text-center">⚠️ QR 碼元件載入中，請稍候或使用「複製遊戲連結」</div>`;
+        return;
+      }
+
+      try {
+        // qrcodejs 在字串過長（約 > 1800 字元）時內部矩陣會拋出 overflow 錯誤導致空白
+        if (candidate.length > 1800) {
+          throw new Error('URL_TOO_LONG_FOR_QR');
+        }
+        new QRCode(targetBox, {
+          text: candidate,
+          width: sizePx,
+          height: sizePx,
+          colorDark: '#3d2817',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.L
+        });
+      } catch (err) {
+        targetBox.innerHTML = '';
+        try {
+          new QRCode(targetBox, {
+            text: cleanBaseOnly,
+            width: sizePx,
+            height: sizePx,
+            colorDark: '#3d2817',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.L
+          });
+          const tipEl = document.getElementById('local-url-tip');
+          if (tipEl) {
+            tipEl.textContent = '💡 自訂題庫內容較長，QR 碼已自動切換為乾淨網址（若需同步完整自訂題庫給其他平板，請點擊下方「💾 匯出本機全班存檔 (.json)」傳給學生匯入即可）！';
+            tipEl.classList.remove('hidden');
+          }
+        } catch (e2) {
+          targetBox.innerHTML = `<div class="text-xs font-black text-[#9e2424] p-3 text-center">請直接點擊「📋 複製遊戲連結」分享給學生</div>`;
+        }
+      }
     }
 
     function regenerateQRCode(urlText) {
       const box = document.getElementById('qrcode-box');
-      if (!box || typeof QRCode === 'undefined') return;
-      box.innerHTML = '';
-      const cleanUrl = (urlText || buildShareURLWithTeacherConfig()).trim();
-      new QRCode(box, {
-        text: cleanUrl,
-        width: 172,
-        height: 172,
-        colorDark: '#3d2817',
-        colorLight: '#ffffff',
-        correctLevel: QRCode.CorrectLevel.L
-      });
+      renderSafeQRCode(box, urlText, 172);
     }
 
     function copyShareLink() {
@@ -7364,6 +7413,7 @@
       if (!input) return;
       AudioEngine.playClick();
       input.select();
+      input.setSelectionRange(0, 99999);
       try { document.execCommand('copy'); } catch (e) {}
       const label = document.getElementById('copy-link-label');
       if (label) {
@@ -7374,22 +7424,17 @@
 
     function openQRFullscreen() {
       AudioEngine.playClick();
-      const url = (document.getElementById('share-url-input')?.value || buildShareURLWithTeacherConfig()).trim();
+      const url = (document.getElementById('share-url-input')?.value || buildShareURLWithTeacherConfig(getDefaultCleanShareBaseURL())).trim();
       const box = document.getElementById('qrcode-fullscreen-box');
       const urlLabel = document.getElementById('qr-fullscreen-url');
-      if (box && typeof QRCode !== 'undefined') {
-        box.innerHTML = '';
-        new QRCode(box, {
-          text: url,
-          width: 280,
-          height: 280,
-          colorDark: '#3d2817',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.L
-        });
-      }
-      if (urlLabel) urlLabel.textContent = url;
-      document.getElementById('qr-fullscreen-modal').classList.remove('hidden');
+      renderSafeQRCode(box, url, 280);
+      if (urlLabel) urlLabel.textContent = url.length > 1800 ? url.split('#')[0] : url;
+      document.getElementById('qr-fullscreen-modal')?.classList.remove('hidden');
+    }
+
+    function closeQRFullscreen() {
+      AudioEngine.playClick();
+      document.getElementById('qr-fullscreen-modal')?.classList.add('hidden');
     }
     let teacherPwdAction = 'demo'; // 'demo' | 'customAnswers' | 'uploadCase'
 
