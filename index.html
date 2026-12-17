@@ -3919,8 +3919,8 @@
         const item = {};
         if (ov.step1CharMarks && typeof ov.step1CharMarks === 'object') {
           const rle = compressCharMarksRLE(ov.step1CharMarks);
-          // 僅在字元標記字串精簡時才寫入，避免冗長 RLE 撐爆 QR 碼密度
-          if (rle && rle.length <= 280) item.rle = rle;
+          // 放寬 RLE 壓縮字串保留上限，確保教師標記的步驟一答案也能完整寫入 QR 碼
+          if (rle && rle.length <= 800) item.rle = rle;
         } else if (Array.isArray(ov.step1DeleteRules) || Array.isArray(ov.step1KeepRules)) {
           if (ov.step1DeleteRules) item.dr = ov.step1DeleteRules;
           if (ov.step1KeepRules) item.kr = ov.step1KeepRules;
@@ -4028,6 +4028,10 @@
         if (!store.settings) store.settings = createDefaultGlobalStore().settings;
         store.settings.customAnswers = decoded.ca;
         store.settings.uploadedCases = decoded.uc;
+        // 立即寫入本機存檔，確保平板重整頁面後依然保留同步過來的最新答案
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        } catch (storageErr) {}
         return true;
       } catch (e) {
         return false;
@@ -7484,7 +7488,7 @@
       const candidate = (urlText || getDefaultCleanShareBaseURL()).trim();
       const cleanBaseOnly = candidate.split('#')[0] || getDefaultCleanShareBaseURL();
       // 依容器大小限制最大安全字元數，確保 #cfg=... 能完整寫入 QR 碼且保持清晰對比度
-      const maxScannableLen = sizePx >= 260 ? 1800 : 1100;
+      const maxScannableLen = sizePx >= 260 ? 2600 : 1800;
 
       const drawCrispQR = (textToEncode) => {
         targetBox.innerHTML = '';
