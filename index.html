@@ -3233,7 +3233,15 @@
         if (!('speechSynthesis' in window)) return;
         const load = () => {
           const all = window.speechSynthesis.getVoices() || [];
-          const zh = all.filter(v => /zh|cmn|yue/i.test(v.lang) || /chinese|mandarin|taiwan|國語|中文|美佳|hsiaochen|yunjhe|ting|sinji/i.test(v.name));
+          const zh = all.filter(v => {
+            const lang = (v.lang || '').toLowerCase();
+            const name = (v.name || '').toLowerCase();
+            // 排除粵語（香港／廣東話）與中國普通話（zh-CN / zh-SG）人聲
+            const isCantonese = /yue|zh-hk|zh_hk|cantonese|hong\s*kong|粵語|廣東話|香港|sinji|sin-ji|hiufang|tracy|danny/.test(lang + ' ' + name);
+            const isMainlandMandarin = /zh-cn|zh_cn|zh-sg|zh_sg|zh-hans|china|mainland|普通話|中国|中國|ting-?ting|yu-?shu|li-?mu|xiaoxiao|xiaoyi|yunxi|yunyang|kangkang|yaoyao|huihui|putonghua/.test(lang + ' ' + name);
+            if (isCantonese || isMainlandMandarin) return false;
+            return /zh|cmn/i.test(lang) || /chinese|mandarin|taiwan|國語|台灣|臺灣|美佳|hsiaochen|yunjhe|hsiaoyu/i.test(name);
+          });
           zh.sort((a, b) => this.scoreVoice(b) - this.scoreVoice(a));
           this.voices = zh;
           if (!this.selectedVoiceURI) {
