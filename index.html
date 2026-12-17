@@ -3835,7 +3835,8 @@
     function getDisplayDetectiveTitle() {
       if (isDemoAccountActive()) return '示範老師';
       const n = (state?.detectiveName || '').trim();
-      return n ? `${n}偵探` : '小偵探';
+      if (!n) return '小偵探';
+      return n.includes('偵探') ? n : `${n}偵探`;
     }
 
     function getCertificateDetectiveName() {
