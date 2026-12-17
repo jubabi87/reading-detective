@@ -7487,8 +7487,8 @@
       targetBox.innerHTML = '';
       const candidate = (urlText || getDefaultCleanShareBaseURL()).trim();
       const cleanBaseOnly = candidate.split('#')[0] || getDefaultCleanShareBaseURL();
-      // 依容器大小限制最大安全字元數，確保 #cfg=... 能完整寫入 QR 碼且保持清晰對比度
-      const maxScannableLen = sizePx >= 260 ? 2600 : 1800;
+      // qrcodejs 1.0.0 使用 CorrectLevel.L 時最大安全位元組容量約 2953
+      const maxScannableLen = 2900;
 
       const drawCrispQR = (textToEncode) => {
         targetBox.innerHTML = '';
@@ -7525,10 +7525,45 @@
           tipEl.classList.remove('hidden');
         }
       } catch (err) {
+        // 若完整版仍超出 QR 碼容量，嘗試自動移除較長的步驟一 rle 逐字標記，優先保留選項／順序／關鍵詞同步
+        let compactCandidate = '';
+        try {
+          if (hasCfg) {
+            const rawCfg = candidate.split('#cfg=')[1];
+            const decoded = decodeTeacherConfigPayload(rawCfg);
+            if (decoded && decoded.ca) {
+              Object.keys(decoded.ca).forEach(cid => {
+                if (decoded.ca[cid]) {
+                  decoded.ca[cid].step1CharMarks = null;
+                }
+              });
+              const slimJson = JSON.stringify({ v: 1, ca: decoded.ca, uc: [] });
+              const slimB64 = btoa(unescape(encodeURIComponent(slimJson)))
+                .replace(/\+/g, '-')
+                .replace(/\//g, '_')
+                .replace(/=+$/, '');
+              compactCandidate = `${cleanBaseOnly}#cfg=${slimB64}`;
+            }
+          }
+        } catch (slimErr) {}
+
+        if (compactCandidate && compactCandidate.length <= maxScannableLen) {
+          try {
+            drawCrispQR(compactCandidate);
+            const urlInput = document.getElementById('share-url-input');
+            if (urlInput) urlInput.value = compactCandidate;
+            if (tipEl) {
+              tipEl.textContent = '✅ 已自動精簡並更新 QR 碼（包含步驟二～四自訂答案與關鍵詞）；若需同步步驟一逐字標記，請改用「💾 匯出本機全班存檔 (.json)」！';
+              tipEl.classList.remove('hidden');
+            }
+            return;
+          } catch (eSlimDraw) {}
+        }
+
         try {
           drawCrispQR(cleanBaseOnly);
           if (tipEl) {
-            tipEl.textContent = '⚠️ 自訂內容超過單張 QR 碼容量，目前顯示為主網址；請點「🖥️ 全螢幕放大投影」掃描，或改用下方「💾 匯出本機全班存檔 (.json)」同步給平板！';
+            tipEl.textContent = '⚠️ 自訂內容超過單張 QR 碼容量，目前顯示為主網址；請改用下方「💾 匯出本機全班存檔 (.json)」同步給平板！';
             tipEl.classList.remove('hidden');
           }
         } catch (e2) {
@@ -7596,11 +7631,14 @@
 
     function openQRFullscreen() {
       AudioEngine.playClick();
-      const url = (document.getElementById('share-url-input')?.value || buildShareURLWithTeacherConfig(getDefaultCleanShareBaseURL())).trim();
+      const input = document.getElementById('share-url-input');
+      const currentBase = (input?.value || getDefaultCleanShareBaseURL()).trim().split('#')[0];
+      const freshUrl = buildShareURLWithTeacherConfig(currentBase);
+      if (input) input.value = freshUrl;
       const box = document.getElementById('qrcode-fullscreen-box');
       const urlLabel = document.getElementById('qr-fullscreen-url');
-      renderSafeQRCode(box, url, 320);
-      if (urlLabel) urlLabel.textContent = url.length > 1800 ? url.split('#')[0] : url;
+      renderSafeQRCode(box, freshUrl, 320);
+      if (urlLabel) urlLabel.textContent = input ? input.value : freshUrl;
       document.getElementById('qr-fullscreen-modal')?.classList.remove('hidden');
     }
 
