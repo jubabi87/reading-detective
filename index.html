@@ -1721,7 +1721,6 @@
     <div class="bg-white p-6 rounded-3xl border-8 border-[#e58b23] shadow-2xl">
       <div id="qrcode-fullscreen-box"></div>
     </div>
-    <div id="qr-fullscreen-url" class="text-xs sm:text-sm font-bold text-[#e5cfb2] break-all max-w-2xl max-h-16 overflow-y-auto px-2"></div>
     <button onclick="closeQRFullscreen()" class="pixel-btn bg-[#e58b23] hover:bg-[#d17a17] text-[#2a1608] px-8 py-3 text-lg">
       <span>✕ 關閉投影畫面</span>
     </button>
@@ -3733,6 +3732,7 @@
     let step4ShuffledCache = {};
     let newlyUnlockedInSession = [];
     let confirmActionCallback = null;
+    let reviewQuizSessionDone = []; // 當次進入密技複習室小考驗的作答紀錄（離開或切換分頁時重置，方便重複練習）
 
     function normalizeProfile(p) {
       if (p?.id === DEMO_PROFILE_ID || p?.isDemoProfile) {
@@ -4378,6 +4378,7 @@
 
     function goReviewRoom() {
       AudioEngine.playClick();
+      reviewQuizSessionDone = [];
       renderReviewRoom();
       switchView('review');
     }
@@ -5469,7 +5470,9 @@
     function switchReviewTab(tab) {
       AudioEngine.playClick();
       reviewActiveTab = tab;
+      reviewQuizSessionDone = [];
       updateReviewTabUI();
+      if (tab === 'quiz') renderReviewQuiz();
     }
 
     function updateReviewTabUI() {
@@ -5521,7 +5524,7 @@
       const box = document.getElementById('review-quiz-list');
       if (!box) return;
       box.innerHTML = REVIEW_QUIZ.map((item, qIdx) => {
-        const solved = state.reviewQuizDone.includes(item.id);
+        const solved = reviewQuizSessionDone.includes(item.id);
         return `
           <div class="rounded-2xl p-4 border-2 ${solved ? 'bg-[#e8f6e5] border-[#4d9a3e]' : 'bg-[#fffaf0] border-[#d9c3a3]'} space-y-2.5">
             <div class="udl-text-sm font-black text-[#3d2817]">${item.q} ${solved ? '✅' : ''}</div>
@@ -5544,6 +5547,9 @@
       if (!item) return;
       if (optIdx === item.answer) {
         AudioEngine.playClue();
+        if (!reviewQuizSessionDone.includes(item.id)) {
+          reviewQuizSessionDone.push(item.id);
+        }
         if (!state.reviewQuizDone.includes(item.id)) {
           state.reviewQuizDone.push(item.id);
           saveState();
@@ -7649,9 +7655,7 @@
       const freshUrl = buildShareURLWithTeacherConfig(currentBase);
       if (input) input.value = freshUrl;
       const box = document.getElementById('qrcode-fullscreen-box');
-      const urlLabel = document.getElementById('qr-fullscreen-url');
       renderSafeQRCode(box, freshUrl, 320);
-      if (urlLabel) urlLabel.textContent = input ? input.value : freshUrl;
       document.getElementById('qr-fullscreen-modal')?.classList.remove('hidden');
     }
 
