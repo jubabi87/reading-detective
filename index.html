@@ -5862,6 +5862,8 @@
       let wronglyDeleted = 0;
       let earnedScore = 0;
       let maxScore = 0;
+      let deleteSegmentsTotal = 0;
+      let missedDeleteSegmentsCount = 0;
       const missedSegments = [];
       const wrongKeepSegments = [];
 
@@ -5895,7 +5897,12 @@
           }
         });
 
-        if (!seg.isDelete) {
+        if (seg.isDelete) {
+          if (nonPunctTotal > 0) {
+            deleteSegmentsTotal++;
+            if (segMissed) missedDeleteSegmentsCount++;
+          }
+        } else {
           const pts = Number(seg.keepPoints) || 0;
           maxScore += pts;
           if (pts > 0 && nonPunctTotal > 0 && nonPunctKept === nonPunctTotal) {
@@ -5907,9 +5914,15 @@
         if (segWrong) wrongKeepSegments.push(seg);
       });
 
+      // 互相抵銷計分機制：未刪除到的應刪細節字數依比例抵銷保留重點得分（全篇都不刪時為 0 分）
+      if (maxScore > 0 && shouldDeleteTotal > 0 && missedDelete > 0) {
+        const missedPenalty = (missedDelete / shouldDeleteTotal) * maxScore;
+        earnedScore = Math.max(0, Math.round(earnedScore - missedPenalty));
+      }
+
       const denom = shouldDeleteTotal + wronglyDeleted;
       const accuracy = denom > 0 ? Math.round((correctlyDeleted / denom) * 100) : 100;
-      return { shouldDeleteTotal, correctlyDeleted, missedDelete, wronglyDeleted, missedSegments, wrongKeepSegments, accuracy, earnedScore, maxScore };
+      return { shouldDeleteTotal, correctlyDeleted, missedDelete, wronglyDeleted, missedSegments, wrongKeepSegments, accuracy, earnedScore, maxScore, deleteSegmentsTotal, missedDeleteSegmentsCount };
     }
 
     function renderStep1Clean() {
