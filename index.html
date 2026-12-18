@@ -2359,7 +2359,7 @@
         inner: `<polygon points="8,2 3,8 6,8 2,13 14,13 10,8 13,8" fill="#2f6e24" stroke="#1b4332" stroke-width="1" stroke-linejoin="round"/><circle cx="8" cy="2.2" r="1.4" fill="#ffd43b"/>`
       },
       {
-        id: 'case7_medal', name: '堅強四姊妹徽章', emoji: '🧣', coins: 45,
+        id: 'case7_medal', name: '堅強四姐妹徽章', emoji: '🧣', coins: 45,
         desc: '破案《耶誕節》八～九段', color: '#ffe8ec',
         inner: `<rect x="4" y="4" width="8" height="3" rx="1.5" fill="#c83e3b" stroke="#2b1810" stroke-width="1"/><rect x="9" y="6" width="2.5" height="7" rx="1" fill="#c83e3b" stroke="#2b1810" stroke-width="1"/>`
       },
@@ -2867,10 +2867,10 @@
         step2Questions: [
           {
             prompt: '① 歸納相似人物：「大姐美格、二姐喬、三姐佩斯、妹妹愛米」可以濃縮成哪個詞？',
-            options: ['四姊妹', '同學們', '鄰居們'],
+            options: ['四姐妹', '同學們', '鄰居們'],
             answer: 0,
-            cardText: '四姊妹',
-            feedback: '答對了！四個人合起來就是「四姊妹」！'
+            cardText: '四姐妹',
+            feedback: '答對了！四個人合起來就是「四姐妹」！'
           },
           {
             prompt: '② 歸納相似行為：「抱怨工作辛苦、哭著說做家務辛勞、委屈被笑只有一件衣服」 ➔',
@@ -2887,8 +2887,8 @@
             feedback: '太棒了！直接濃縮成「對苦日子感到厭倦」！'
           }
         ],
-        step3Order: ['四姊妹', '各自抱怨生活的辛苦與委屈', '對苦日子感到厭倦'],
-        step3Joined: '四姊妹各自抱怨生活的辛苦與委屈，對苦日子感到厭倦。',
+        step3Order: ['四姐妹', '各自抱怨生活的辛苦與委屈', '對苦日子感到厭倦'],
+        step3Joined: '四姐妹各自抱怨生活的辛苦與委屈，對苦日子感到厭倦。',
         step4: {
           maxChars: 40,
           modelSummary: '四姐妹紛紛抱怨生活的辛苦與委屈，也對苦日子感到厭倦。',
@@ -2926,10 +2926,10 @@
         step2Questions: [
           {
             prompt: '① 濃縮第一段結果：「喬的這番話點醒了失望和苦惱的姐妹們」 ➔',
-            options: ['喬點醒姊妹們', '喬跟姊妹們吵架', '姊妹們決定離家出走'],
+            options: ['喬點醒姐妹們', '喬跟姐妹們吵架', '姐妹們決定離家出走'],
             answer: 0,
-            cardText: '喬點醒姊妹們',
-            feedback: '答對了！精簡成「喬點醒姊妹們」最清楚！'
+            cardText: '喬點醒姐妹們',
+            feedback: '答對了！精簡成「喬點醒姐妹們」最清楚！'
           },
           {
             prompt: '② 歸納相似行動：「喬決定送新拖鞋、另外三個姐妹也決定送母親其他禮物」 ➔',
@@ -2946,8 +2946,8 @@
             feedback: '完全正確！就是「保密給媽媽驚喜」！'
           }
         ],
-        step3Order: ['喬點醒姊妹們', '大家決定送母親耶誕節禮物', '保密給媽媽驚喜'],
-        step3Joined: '喬點醒姊妹們，大家決定送母親耶誕節禮物，保密給媽媽驚喜。',
+        step3Order: ['喬點醒姐妹們', '大家決定送母親耶誕節禮物', '保密給媽媽驚喜'],
+        step3Joined: '喬點醒姐妹們，大家決定送母親耶誕節禮物，保密給媽媽驚喜。',
         step4: {
           maxChars: 40,
           modelSummary: '喬點醒姐妹們後，大家決定送母親耶誕節禮物，並且保密準備給她一個驚喜。',
@@ -2955,7 +2955,7 @@
           scaffoldSteps: [
             { label: '加上時間連接詞「後」銜接第一件事：', options: ['喬點醒姐妹們後，', '喬生氣離開房間後，', '母親回到家裡後，'], answer: 0 },
             { label: '接上大家的共同決定：', options: ['大家決定送母親耶誕節禮物，', '大家決定把零用錢存起來，', '大家決定不買任何禮物，'], answer: 0 },
-            { label: '用「並且、準備」連接最後的暖心行動：', options: ['並且保密準備給她一個驚喜。', '並且馬上告訴媽媽這個消息。', '並且把禮物送給鄰居。'], answer: 0 }
+            { id: 'c9_6', text: '孩子們一見到她，立刻熱烈的歡迎她。', isDelete: false, keepReason: '「四姐妹歡迎她」是溫馨的重要互動！' }
           ],
           keywordChips: ['喬點醒姐妹們', '大家決定送母親耶誕節禮物', '保密', '給她一個驚喜'],
           connectorChips: ['後', '之後', '於是', '並且', '準備', '，', '。']
@@ -3005,10 +3005,10 @@
         step2Questions: [
           {
             prompt: '① 濃縮第一段：「馬區夫人回家，孩子們立刻熱烈歡迎她」 ➔',
-            options: ['母親回到家，四姊妹歡迎她', '母親出門買菜，四姊妹在家睡覺', '母親生氣責罵四姊妹'],
+            options: ['母親回到家，四姐妹歡迎她', '母親出門買菜，四姐妹在家睡覺', '母親生氣責罵四姐妹'],
             answer: 0,
-            cardText: '母親回到家，四姊妹歡迎她',
-            feedback: '答對了！第一段重點就是「母親回到家，四姊妹歡迎她」！'
+            cardText: '母親回到家，四姐妹歡迎她',
+            feedback: '答對了！第一段重點就是「母親回到家，四姐妹歡迎她」！'
           },
           {
             prompt: '② 濃縮第二段：「馬區夫人拿出孩子父親的信，姐妹們一起看信」 ➔',
@@ -3019,9 +3019,9 @@
           },
           {
             prompt: '③ 濃縮第三段：「衷心覺得對不起父親，暗自決定今後再也不抱怨了」 ➔',
-            options: ['四姊妹感到愧疚，決定不再抱怨', '四姊妹抱怨戰場太遠了', '四姊妹決定不再看信了'],
+            options: ['四姐妹感到愧疚，決定不再抱怨', '四姐妹抱怨戰場太遠了', '四姐妹決定不再看信了'],
             answer: 0,
-            cardText: '四姊妹感到愧疚，決定不再抱怨',
+            cardText: '四姐妹感到愧疚，決定不再抱怨',
             feedback: '超精準！把「對不起父親」濃縮成「感到愧疚」！'
           },
           {
@@ -3033,12 +3033,12 @@
           }
         ],
         step3Order: [
-          '母親回到家，四姊妹歡迎她',
+          '母親回到家，四姐妹歡迎她',
           '大家一起看父親的信',
-          '四姊妹感到愧疚，決定不再抱怨',
+          '四姐妹感到愧疚，決定不再抱怨',
           '晚上大家一起唱晚安曲'
         ],
-        step3Joined: '母親回到家，四姊妹歡迎她，大家一起看父親的信，四姊妹感到愧疚，決定不再抱怨，晚上大家一起唱晚安曲。',
+        step3Joined: '母親回到家，四姐妹歡迎她，大家一起看父親的信，四姐妹感到愧疚，決定不再抱怨，晚上大家一起唱晚安曲。',
         step4: {
           maxChars: 60,
           modelSummary: '母親回家時四姐妹熱情歡迎，接著大家一起看父親的信，四姐妹因此感到愧疚並決定不再抱怨，最後晚上一起唱晚安曲。',
@@ -3577,27 +3577,44 @@
             });
           }
 
-          if (Array.isArray(ov.step2CustomOptions)) {
-            ov.step2CustomOptions.forEach((optArr, qIdx) => {
-              const q = fresh.step2Questions[qIdx];
-              if (q && Array.isArray(optArr)) {
-                optArr.forEach((txt, oIdx) => {
-                  if (typeof txt === 'string' && txt.trim() && q.options[oIdx] !== undefined) {
-                    q.options[oIdx] = txt.trim();
-                  }
-                });
-                q.cardText = q.options[q.answer];
-              }
-            });
-          } else if (Array.isArray(ov.step2CustomTexts)) {
-            ov.step2CustomTexts.forEach((txt, qIdx) => {
-              const q = fresh.step2Questions[qIdx];
-              if (q && typeof txt === 'string' && txt.trim()) {
-                const cleanTxt = txt.trim();
-                q.options[q.answer] = cleanTxt;
-                q.cardText = cleanTxt;
-              }
-            });
+          if (Array.isArray(ov.step2Questions) && ov.step2Questions.length > 0) {
+            fresh.step2Questions = ov.step2Questions.map(q => ({
+              ...q,
+              options: Array.isArray(q.options) ? [...q.options] : ['選項 1', '選項 2', '選項 3'],
+              answer: typeof q.answer === 'number' ? q.answer : 0,
+              cardText: (Array.isArray(q.options) && q.options[q.answer]) ? q.options[q.answer] : (q.cardText || '')
+            }));
+          } else {
+            if (Array.isArray(ov.step2Answers)) {
+              ov.step2Answers.forEach((ansIdx, qIdx) => {
+                if (fresh.step2Questions[qIdx] && typeof ansIdx === 'number' && fresh.step2Questions[qIdx].options[ansIdx] !== undefined) {
+                  fresh.step2Questions[qIdx].answer = ansIdx;
+                  fresh.step2Questions[qIdx].cardText = fresh.step2Questions[qIdx].options[ansIdx];
+                }
+              });
+            }
+            if (Array.isArray(ov.step2CustomOptions)) {
+              ov.step2CustomOptions.forEach((optArr, qIdx) => {
+                const q = fresh.step2Questions[qIdx];
+                if (q && Array.isArray(optArr)) {
+                  optArr.forEach((txt, oIdx) => {
+                    if (typeof txt === 'string' && txt.trim() && q.options[oIdx] !== undefined) {
+                      q.options[oIdx] = txt.trim();
+                    }
+                  });
+                  q.cardText = q.options[q.answer];
+                }
+              });
+            } else if (Array.isArray(ov.step2CustomTexts)) {
+              ov.step2CustomTexts.forEach((txt, qIdx) => {
+                const q = fresh.step2Questions[qIdx];
+                if (q && typeof txt === 'string' && txt.trim()) {
+                  const cleanTxt = txt.trim();
+                  q.options[q.answer] = cleanTxt;
+                  q.cardText = cleanTxt;
+                }
+              });
+            }
           }
 
           if (Array.isArray(ov.step3Order) && ov.step3Order.length > 0) {
@@ -6655,7 +6672,7 @@
               ondragover="onStep3DragOver(event)"
               ondrop="onStep3Drop(event, ${idx})"
               onpointerdown="onStep3TouchStart(event, ${idx})"
-              class="clue-tile px-3 py-2 text-left flex items-center gap-2 ${cardStyle} cursor-grab active:cursor-grabbing">
+              class="clue-tile touch-none px-3 py-2 text-left flex items-center gap-2 ${cardStyle} cursor-grab active:cursor-grabbing">
               <span class="w-6 h-6 rounded-full bg-[#3d2817] text-[#ffe7b3] text-xs font-black flex items-center justify-center shrink-0">${idx + 1}</span>
               <span class="udl-text-sm font-black flex-1 select-none">${placedText}</span>
               ${statusBadge}
@@ -6799,23 +6816,40 @@
 
     function onStep3TouchStart(evt, idx) {
       if (evt.pointerType === 'mouse') return;
+      evt.preventDefault();
       const startY = evt.clientY;
       const el = evt.currentTarget;
-      el.style.opacity = '0.78';
+      const pointerId = evt.pointerId;
+      el.style.opacity = '0.82';
+      el.style.position = 'relative';
+      el.style.zIndex = '50';
+      try { el.setPointerCapture(pointerId); } catch (e) {}
 
       const onMove = (moveEvt) => {
+        if (moveEvt.pointerId !== pointerId) return;
+        moveEvt.preventDefault();
         const dy = moveEvt.clientY - startY;
-        el.style.transform = `translateY(${dy}px)`;
+        el.style.transform = `translateY(${dy}px) scale(1.02)`;
       };
 
       const onUp = (upEvt) => {
+        if (upEvt.pointerId !== pointerId) return;
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
+        try { el.releasePointerCapture(pointerId); } catch (e) {}
+
+        // 暫時隱藏目前拖曳的卡片，避免 elementFromPoint 只偵測到自己
+        const prevVisibility = el.style.visibility;
+        el.style.visibility = 'hidden';
+        const dropTarget = document.elementFromPoint(upEvt.clientX, upEvt.clientY)?.closest('[data-step3-slot]');
+        el.style.visibility = prevVisibility;
+
         el.style.opacity = '';
         el.style.transform = '';
+        el.style.position = '';
+        el.style.zIndex = '';
 
-        const dropTarget = document.elementFromPoint(upEvt.clientX, upEvt.clientY)?.closest('[data-step3-slot]');
         if (dropTarget) {
           const toIdx = Number(dropTarget.dataset.step3Slot);
           if (!Number.isNaN(toIdx) && toIdx !== idx) {
@@ -6824,7 +6858,7 @@
         }
       };
 
-      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointermove', onMove, { passive: false });
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);
     }
@@ -7983,12 +8017,23 @@
         }
       } else if (customAnsTab === 1) {
         body.innerHTML = `
-          <div class="text-xs font-bold text-[#6e533e] bg-[#fef3df] border border-[#e58b23] rounded-xl p-2.5">
-            🔍 可直接打字修改每一題「步驟二：歸納線索」的三個選項文字，並點選左側按鈕指定哪一個為正確答案（線索卡內容）：
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#6e533e] bg-[#fef3df] border border-[#e58b23] rounded-xl p-2.5">
+            <span>🔍 可直接修改每一題「步驟二：歸納線索」的題目、三個選項文字、指定正確答案，或自由新增／刪除題目數量：</span>
+            <button type="button" onclick="addCustomStep2Question()" class="pixel-btn bg-[#e58b23] hover:bg-[#cc7819] text-white px-3 py-1 text-xs min-h-[34px] shrink-0">
+              <span>➕ 新增一題線索</span>
+            </button>
           </div>
           ${c.step2Questions.map((q, qIdx) => `
             <div class="bg-[#fffaf0] border-2 border-[#d9c3a3] rounded-2xl p-3.5 space-y-2.5">
-              <div class="text-xs sm:text-sm font-black text-[#3d2817]">${q.prompt}</div>
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-[#e58b23] text-white text-xs font-black flex items-center justify-center shrink-0">${qIdx + 1}</span>
+                <input type="text" value="${q.prompt.replace(/"/g, '&quot;')}" oninput="updateCustomStep2Prompt(${qIdx}, this.value)"
+                  class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border-2 border-[#3d2817] bg-white text-xs sm:text-sm font-black text-[#3d2817]">
+                <button type="button" onclick="deleteCustomStep2Question(${qIdx})" ${c.step2Questions.length <= 1 ? 'disabled' : ''}
+                  class="pixel-btn bg-[#fde9e8] hover:bg-[#fad3d1] text-[#9e2424] px-2.5 py-1 text-xs min-h-[34px] shrink-0" title="刪除此題">
+                  <span>🗑️ 刪除</span>
+                </button>
+              </div>
               <div class="space-y-2">
                 ${q.options.map((opt, oIdx) => {
                   const isAns = q.answer === oIdx;
@@ -8009,8 +8054,11 @@
         `;
       } else if (customAnsTab === 2) {
         body.innerHTML = `
-          <div class="text-xs font-bold text-[#6e533e] bg-[#e8f6e5] border border-[#4d9a3e] rounded-xl p-2.5">
-            🧩 自行修改「步驟三：拼出主題句」各段文字內容，或調整正確排列順序：
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#6e533e] bg-[#e8f6e5] border border-[#4d9a3e] rounded-xl p-2.5">
+            <span>🧩 自行修改「步驟三：拼出主題句」各段文字內容、調整正確排列順序，或自由新增／刪除主題句數量：</span>
+            <button type="button" onclick="addCustomStep3Item()" class="pixel-btn bg-[#4d9a3e] hover:bg-[#3f8232] text-white px-3 py-1 text-xs min-h-[34px] shrink-0">
+              <span>➕ 新增一段主題句</span>
+            </button>
           </div>
           <div class="space-y-2">
             ${c.step3Order.map((txt, idx) => `
@@ -8019,8 +8067,9 @@
                 <input type="text" value="${txt.replace(/"/g, '&quot;')}" oninput="updateCustomStep3ItemText(${idx}, this.value)"
                   class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border-2 border-[#3d2817] bg-[#fffdf7] text-xs sm:text-sm font-black text-[#3d2817]">
                 <div class="flex gap-1 shrink-0">
-                  <button type="button" onclick="moveCustomStep3Order(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="pixel-btn bg-[#fffaf0] px-2.5 py-1 text-xs min-h-[34px]">⬆️</button>
-                  <button type="button" onclick="moveCustomStep3Order(${idx}, 1)" ${idx === c.step3Order.length - 1 ? 'disabled' : ''} class="pixel-btn bg-[#fffaf0] px-2.5 py-1 text-xs min-h-[34px]">⬇️</button>
+                  <button type="button" onclick="moveCustomStep3Order(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="pixel-btn bg-[#fffaf0] px-2.5 py-1 text-xs min-h-[34px]" title="往上移">⬆️</button>
+                  <button type="button" onclick="moveCustomStep3Order(${idx}, 1)" ${idx === c.step3Order.length - 1 ? 'disabled' : ''} class="pixel-btn bg-[#fffaf0] px-2.5 py-1 text-xs min-h-[34px]" title="往下移">⬇️</button>
+                  <button type="button" onclick="deleteCustomStep3Item(${idx})" ${c.step3Order.length <= 1 ? 'disabled' : ''} class="pixel-btn bg-[#fde9e8] hover:bg-[#fad3d1] text-[#9e2424] px-2.5 py-1 text-xs min-h-[34px]" title="刪除此段主題句">🗑️</button>
                 </div>
               </div>
             `).join('')}
@@ -8150,9 +8199,20 @@
       q.answer = optIdx;
       q.cardText = q.options[optIdx];
       const ov = ensureCaseCustomOverride(c.id);
-      ov.step2Answers = c.step2Questions.map(item => item.answer);
+      ov.step2Questions = JSON.parse(JSON.stringify(c.step2Questions));
       saveState();
       renderCustomAnswerEditor();
+    }
+
+    function updateCustomStep2Prompt(qIdx, rawVal) {
+      const c = CASES.find(x => x.id === customAnsCaseId);
+      if (!c || !c.step2Questions[qIdx]) return;
+      const trimmed = rawVal.trim();
+      if (!trimmed) return;
+      c.step2Questions[qIdx].prompt = trimmed;
+      const ov = ensureCaseCustomOverride(c.id);
+      ov.step2Questions = JSON.parse(JSON.stringify(c.step2Questions));
+      saveState();
     }
 
     function updateCustomStep2OptionText(qIdx, optIdx, rawVal) {
@@ -8166,9 +8226,37 @@
         q.cardText = trimmed;
       }
       const ov = ensureCaseCustomOverride(c.id);
-      if (!Array.isArray(ov.step2CustomOptions)) ov.step2CustomOptions = [];
-      ov.step2CustomOptions[qIdx] = [...q.options];
+      ov.step2Questions = JSON.parse(JSON.stringify(c.step2Questions));
       saveState();
+    }
+
+    function addCustomStep2Question() {
+      const c = CASES.find(x => x.id === customAnsCaseId);
+      if (!c) return;
+      AudioEngine.playClue();
+      const nextNum = c.step2Questions.length + 1;
+      c.step2Questions.push({
+        prompt: `第 ${nextNum} 題：請選擇最精簡的線索`,
+        options: ['正確線索', '干擾選項一', '干擾選項二'],
+        answer: 0,
+        cardText: '正確線索',
+        feedback: '答對了！'
+      });
+      const ov = ensureCaseCustomOverride(c.id);
+      ov.step2Questions = JSON.parse(JSON.stringify(c.step2Questions));
+      saveState();
+      renderCustomAnswerEditor();
+    }
+
+    function deleteCustomStep2Question(qIdx) {
+      const c = CASES.find(x => x.id === customAnsCaseId);
+      if (!c || c.step2Questions.length <= 1) return;
+      AudioEngine.playSweep();
+      c.step2Questions.splice(qIdx, 1);
+      const ov = ensureCaseCustomOverride(c.id);
+      ov.step2Questions = JSON.parse(JSON.stringify(c.step2Questions));
+      saveState();
+      renderCustomAnswerEditor();
     }
 
     function updateCustomStep3ItemText(idx, rawVal) {
@@ -8194,6 +8282,32 @@
       c.step3Joined = `${arr.join('，')}。`;
       const ov = ensureCaseCustomOverride(c.id);
       ov.step3Order = arr;
+      saveState();
+      renderCustomAnswerEditor();
+    }
+
+    function addCustomStep3Item() {
+      const c = CASES.find(x => x.id === customAnsCaseId);
+      if (!c) return;
+      AudioEngine.playClue();
+      const arr = [...c.step3Order, `新主題句 ${c.step3Order.length + 1}`];
+      c.step3Order = arr;
+      c.step3Joined = `${arr.join('，')}。`;
+      const ov = ensureCaseCustomOverride(c.id);
+      ov.step3Order = [...arr];
+      saveState();
+      renderCustomAnswerEditor();
+    }
+
+    function deleteCustomStep3Item(idx) {
+      const c = CASES.find(x => x.id === customAnsCaseId);
+      if (!c || c.step3Order.length <= 1) return;
+      AudioEngine.playSweep();
+      const arr = c.step3Order.filter((_, i) => i !== idx);
+      c.step3Order = arr;
+      c.step3Joined = `${arr.join('，')}。`;
+      const ov = ensureCaseCustomOverride(c.id);
+      ov.step3Order = [...arr];
       saveState();
       renderCustomAnswerEditor();
     }
