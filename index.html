@@ -4064,9 +4064,8 @@
       let rawBase = (baseUrlInput || '').trim() || fallbackBase;
       rawBase = rawBase.split('#')[0];
 
-      const cfgToken = encodeTeacherConfigPayload();
-      if (!cfgToken) return rawBase;
-      return `${rawBase}#cfg=${cfgToken}`;
+      // 已改用同目錄 teacher-config.json 自動同步，固定回傳最乾淨的主網址讓 QR 碼清晰好掃
+      return rawBase;
     }
 
     function saveState() {
