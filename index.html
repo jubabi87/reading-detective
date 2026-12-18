@@ -8631,6 +8631,43 @@
       if (document.visibilityState === 'visible') syncSharedConfigOnResume();
     });
 
+    async function loadRemoteTeacherConfig() {
+      try {
+        // 加上時間戳記避免瀏覽器快取舊檔案，確保全班重整就能立刻讀到最新版
+        const res = await fetch(`./teacher-config.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return false;
+        const parsed = await res.json();
+        if (!parsed || typeof parsed !== 'object') return false;
+
+        // 支援兩種格式：直接從「匯出本機全班存檔 (.json)」改名的檔案，或是精簡版設定檔
+        const remoteSettings = parsed.settings || parsed;
+        let updated = false;
+        if (remoteSettings.customAnswers && typeof remoteSettings.customAnswers === 'object') {
+          store.settings.customAnswers = remoteSettings.customAnswers;
+          updated = true;
+        }
+        if (Array.isArray(remoteSettings.uploadedCases)) {
+          store.settings.uploadedCases = remoteSettings.uploadedCases;
+          updated = true;
+        }
+        if (updated) {
+          applyCustomAnswersToCases();
+          store.profiles.forEach(p => {
+            CASES.forEach(c => {
+              if (!p.cases[c.id]) p.cases[c.id] = createEmptyCaseProgress();
+            });
+          });
+          saveState();
+          if (currentView === 'lobby') renderLobby();
+          else if (currentView === 'case') renderCaseView();
+          return true;
+        }
+      } catch (e) {
+        // 若儲存庫中尚未放置 teacher-config.json，安靜略過不影響正常遊玩
+      }
+      return false;
+    }
+
     function renderTeacherUploadModal() {
       const body = document.getElementById('teacher-upload-body');
       const publishBtn = document.getElementById('btn-publish-uploaded-case');
@@ -9105,6 +9142,7 @@
       switchView('start');
       upgradeCoinIconsToGold(document.body);
       coinObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+      loadRemoteTeacherConfig();
     };
   </script>
 </body>
