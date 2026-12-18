@@ -391,11 +391,11 @@
           "selfEval": "我大部分學會了！"
         }
       },
-      "updatedAt": 1797556000272
+      "updatedAt": 1797576507704
     },
     {
       "id": "stu_1",
-      "detectiveName": "",
+      "detectiveName": "小偵探",
       "avatarId": "archie",
       "equippedSlots": {},
       "coins": 0,
@@ -563,7 +563,7 @@
           "selfEval": ""
         }
       },
-      "updatedAt": 1797556036111
+      "updatedAt": 1797579198090
     }
   ],
   "settings": {
@@ -575,7 +575,7 @@
     "voiceURI": "brand:siri-yushu",
     "sfxEnabled": true,
     "scaffoldMode": "challenge",
-    "teacherDemoMode": false,
+    "teacherDemoMode": true,
     "customAnswers": {
       "case9": {
         "step1CharMarks": {
@@ -1077,15 +1077,21 @@
             "晚上大家聽著佩斯的鋼琴聲聊天"
           ]
         ],
-        "step3Order": null,
+        "step3Order": [
+          "母親回到家",
+          "四姐妹歡迎她",
+          "大家一起看父親的信",
+          "四姐妹感到愧疚，決定不再抱怨",
+          "大家一起唱晚安曲"
+        ],
         "step4": {
           "scaffoldAnswers": [],
           "scaffoldCustomTexts": [
+            "母親回家之後四姐妹熱情歡迎她，",
             null,
-            null,
-            "最後晚上大家一起唱晚安曲。"
+            "最後大家一起唱晚安曲。"
           ],
-          "modelSummary": "母親回家時四姐妹熱情歡迎，接著大家一起看父親的信，四姐妹因此感到愧疚並決定不再抱怨，最後晚上大家一起唱晚安曲。",
+          "modelSummary": "母親回家之後，四姐妹熱情歡迎她，接著大家一起看父親的信，四姐妹因此感到愧疚並決定不再抱怨，最後，大家一起唱晚安曲。",
           "requiredKeywords": [
             "母親",
             "四姐妹",
@@ -1096,12 +1102,12 @@
           ],
           "keywordChips": [
             "母親回家",
-            "四姐妹熱情歡迎",
+            "四姐妹熱情歡迎她",
             "大家一起看父親的信",
             "四姐妹",
             "感到愧疚",
             "決定不再抱怨",
-            "晚上大家一起唱晚安曲"
+            "大家一起唱晚安曲"
           ]
         }
       },
